@@ -1,0 +1,46 @@
+import { api, contractUrl } from "../../../shared/api/client";
+import type { AdminTrainerStatsGroup, EntitlementRow, ExamTrack } from "../../../shared/api/types";
+
+export function loadExamTracks(token: string): Promise<ExamTrack[]> {
+  return api<ExamTrack[]>(contractUrl("/api/exam-tracks"), { token });
+}
+
+export function loadTrainerStats(token: string): Promise<AdminTrainerStatsGroup[]> {
+  return api<AdminTrainerStatsGroup[]>(contractUrl("/api/admin/trainer-stats"), { token });
+}
+
+export function loadEntitlements(token: string): Promise<EntitlementRow[]> {
+  return api<EntitlementRow[]>(contractUrl("/api/admin/entitlements"), { token });
+}
+
+export function createTrack(
+  token: string,
+  body: {
+    slug: string;
+    title: string;
+    administration_level: string;
+    is_published: boolean;
+    profile_metadata: null;
+  },
+): Promise<unknown> {
+  return api(contractUrl("/api/admin/exam-tracks"), {
+    method: "POST",
+    token,
+    body: JSON.stringify(body),
+  });
+}
+
+export function grantEntitlement(token: string, trainerEmail: string, trackId: number): Promise<unknown> {
+  return api(contractUrl("/api/admin/entitlements"), {
+    method: "POST",
+    token,
+    body: JSON.stringify({ trainer_email: trainerEmail, track_id: trackId }),
+  });
+}
+
+export function revokeEntitlement(token: string, trainerId: number, trackId: number): Promise<void> {
+  return api<void>(
+    contractUrl("/api/admin/entitlements", {}, { trainer_id: trainerId, track_id: trackId }),
+    { method: "DELETE", token },
+  );
+}

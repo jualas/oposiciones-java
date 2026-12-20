@@ -1,7 +1,7 @@
 ---
 trigger: glob
-description: Arquitectura Spring Boot de oposiciones-java (capas clásicas).
-globs: ["src/**/*.java", "src/**/*.yml", "src/**/*.sql", "contracts/**"]
+description: Arquitectura de oposiciones-java (capas Spring y frontend por funciones).
+globs: ["src/**/*.java", "src/**/*.yml", "src/**/*.sql", "contracts/**", "frontend/src/**"]
 ---
 <!-- Generado desde .cursor/rules/architecture-spring.mdc por Skills-Rules/scripts/sync-agent-rules.sh: editar el .mdc -->
 
@@ -23,6 +23,13 @@ Si esta rule y `docs/architecture/0001-arquitectura.md` discrepan, manda el ADR.
 - Paths y esquemas salen de `contracts/openapi.json`. No inventar endpoints.
 - Secretos en `.env`. Datos de demo con `@example.com`, nunca correos reales.
 
+## Frontend
+
+- `frontend/src/features/<función>/`: `ui` → `application` → `data`. `ui` no importa `data`.
+- `domain` no importa React, `fetch` ni otras capas.
+- Una función solo se importa por su `index.ts`.
+- Las rutas salen de `contracts/openapi.json`. Los tipos están en `frontend/src/shared/api/schema.d.ts`.
+
 ## Verificación
 
-- `bash scripts/check.sh` (mvn verify + gitleaks) en verde antes de dar algo por terminado.
+- `bash scripts/check.sh` (frontend, mvn verify y gitleaks) en verde antes de dar algo por terminado.
