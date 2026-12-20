@@ -1,0 +1,9 @@
+.git
+target
+.m2-local
+.env
+.env.*
+!.env.example
+frontend/node_modules
+frontend/dist
+src/main/resources/static

@@ -1,0 +1,72 @@
+HELP.md
+target/
+.m2-local/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+# --- hub Skills-Rules: lo genérico no se versiona, lo propio sí ---
+.cursor/*
+!.cursor/rules/
+.cursor/rules/*
+!.cursor/rules/architecture-spring.mdc
+.agents/*
+!.agents/rules/
+.agents/rules/*
+!.agents/rules/architecture-spring.md
+**/.claude/*
+
+# Frontend copiado: dependencias y build locales
+frontend/node_modules/
+frontend/dist/
+
+# --- seguridad (secure-repo) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+id_rsa*
+id_ed25519*
+.cursor/mcp.json
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.sql.gz
+__pycache__/
+*.pyc
+trivy*.sarif
+gitleaks-report*.json

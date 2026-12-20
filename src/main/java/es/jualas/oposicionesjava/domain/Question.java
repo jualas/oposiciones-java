@@ -1,0 +1,125 @@
+package es.jualas.oposicionesjava.domain;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import java.time.LocalDateTime;
+import java.util.List;
+import org.hibernate.annotations.JdbcType;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
+import org.hibernate.type.SqlTypes;
+
+@Entity
+@Table(name = "questions")
+public class Question {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Integer id;
+
+	@Column(nullable = false, columnDefinition = "text")
+	private String text;
+
+	@JdbcTypeCode(SqlTypes.JSON)
+	@Column(nullable = false, columnDefinition = "jsonb")
+	private List<String> options;
+
+	@Column(name = "correct_index", nullable = false)
+	private int correctIndex;
+
+	@Column(name = "article_ref", length = 120)
+	private String articleRef;
+
+	@Enumerated(EnumType.STRING)
+	@JdbcType(PostgreSQLEnumJdbcType.class)
+	@Column(nullable = false, columnDefinition = "questionsource")
+	private QuestionSource source;
+
+	@Column(name = "pending_review")
+	private Boolean pendingReview;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "group_id")
+	private Group group;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "track_id")
+	private ExamTrack track;
+
+	@Column(name = "created_at")
+	private LocalDateTime createdAt;
+
+	protected Question() {
+	}
+
+	public static Question create(
+			String text,
+			List<String> options,
+			int correctIndex,
+			String articleRef,
+			QuestionSource source,
+			boolean pendingReview,
+			Group group,
+			ExamTrack track) {
+		Question question = new Question();
+		question.text = text;
+		question.options = List.copyOf(options);
+		question.correctIndex = correctIndex;
+		question.articleRef = articleRef;
+		question.source = source;
+		question.pendingReview = pendingReview;
+		question.group = group;
+		question.track = track;
+		question.createdAt = LocalDateTime.now();
+		return question;
+	}
+
+	public Integer getId() {
+		return id;
+	}
+
+	public String getText() {
+		return text;
+	}
+
+	public List<String> getOptions() {
+		return options;
+	}
+
+	public int getCorrectIndex() {
+		return correctIndex;
+	}
+
+	public String getArticleRef() {
+		return articleRef;
+	}
+
+	public QuestionSource getSource() {
+		return source;
+	}
+
+	public Boolean getPendingReview() {
+		return pendingReview;
+	}
+
+	public Group getGroup() {
+		return group;
+	}
+
+	public ExamTrack getTrack() {
+		return track;
+	}
+
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+}

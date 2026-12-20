@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: oposiciones-java
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5435/oposiciones}
+    username: ${DB_USER:oposiciones}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.type.preferred_enum_jdbc_type: NAMED_ENUM
+  flyway:
+    enabled: true
+
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: ${OPENAPI_ENABLED:false}
+  swagger-ui:
+    enabled: ${OPENAPI_ENABLED:false}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-minutes: ${JWT_EXPIRE_MINUTES:10080}

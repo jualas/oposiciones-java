@@ -1,0 +1,14 @@
+# Dependabot: actualizaciones agrupadas una vez por semana (las de seguridad llegan al momento).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups: { actions: { patterns: ["*"] } }
+  - package-ecosystem: maven
+    directory: /
+    schedule: { interval: weekly }
+    groups: { maven: { patterns: ["*"] } }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }

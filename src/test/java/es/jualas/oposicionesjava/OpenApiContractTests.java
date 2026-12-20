@@ -1,0 +1,233 @@
+package es.jualas.oposicionesjava;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import com.jayway.jsonpath.JsonPath;
+import java.nio.file.Path;
+import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest
+@AutoConfigureMockMvc
+class OpenApiContractTests {
+
+	@Autowired
+	MockMvc mvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
+
+	@Test
+	void implementedResponsesMatchSavedContract() throws Exception {
+		OpenApiContract contract = new OpenApiContract(Path.of("contracts/openapi.json"));
+		Set<String> covered = new LinkedHashSet<>();
+
+		check(contract, covered, "GET", "/api/health", get("/api/health"));
+
+		String email = "contrato-" + UUID.randomUUID() + "@example.com";
+		MvcResult registered = check(contract, covered, "POST", "/api/auth/register", post("/api/auth/register")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"email":"%s","password":"DemoNueva2024!","full_name":"Contrato demo"}
+				""".formatted(email)));
+		Integer newUserId = JsonPath.read(registered.getResponse().getContentAsString(), "$.id");
+
+		String fresh = login(contract, covered, email, "DemoNueva2024!");
+		check(contract, covered, "GET", "/api/auth/me", authed(get("/api/auth/me"), fresh));
+		check(contract, covered, "PATCH", "/api/auth/me/convocatoria", authed(patch("/api/auth/me/convocatoria"), fresh)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"convocatoria_id":"demo-2026"}
+				"""));
+		check(contract, covered, "GET", "/api/auth/me/convocatoria-history",
+			authed(get("/api/auth/me/convocatoria-history"), fresh));
+
+		String opositor = login(contract, covered, "opositor@example.com", "DemoOpositor2024!");
+		MvcResult me = check(contract, covered, "GET", "/api/auth/me", authed(get("/api/auth/me"), opositor));
+		Integer opositorId = JsonPath.read(me.getResponse().getContentAsString(), "$.id");
+		MvcResult practice = check(contract, covered, "GET", "/api/questions/practice",
+			authed(get("/api/questions/practice").param("limit", "3"), opositor));
+		Integer questionId = JsonPath.read(practice.getResponse().getContentAsString(), "$[0].id");
+		check(contract, covered, "POST", "/api/attempts", authed(post("/api/attempts"), opositor)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"question_id":%d,"selected_index":0}
+				""".formatted(questionId)));
+		check(contract, covered, "GET", "/api/attempts/mine", authed(get("/api/attempts/mine"), opositor));
+		check(contract, covered, "GET", "/api/me/member-groups", authed(get("/api/me/member-groups"), opositor));
+		check(contract, covered, "GET", "/api/exam-tracks", authed(get("/api/exam-tracks"), opositor));
+
+		Integer demoGroupId = jdbc.queryForObject(
+			"SELECT id FROM groups WHERE name = 'Grupo demo Constitución'", Integer.class);
+		check(contract, covered, "GET", "/api/groups/{group_id}/syllabus-visible",
+			authed(get("/api/groups/" + demoGroupId + "/syllabus-visible"), opositor));
+
+		String formador = login(contract, covered, "formador@example.com", "DemoFormador2024!");
+		MvcResult trainer = check(contract, covered, "GET", "/api/auth/me", authed(get("/api/auth/me"), formador));
+		Integer trainerId = JsonPath.read(trainer.getResponse().getContentAsString(), "$.id");
+		Integer trackId = jdbc.queryForObject(
+			"SELECT id FROM exam_tracks WHERE slug = 'constitucion-tronco-comun'", Integer.class);
+
+		check(contract, covered, "GET", "/api/groups", authed(get("/api/groups"), formador));
+		MvcResult group = check(contract, covered, "POST", "/api/groups", authed(post("/api/groups"), formador)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"name":"Grupo contrato %s","track_id":%d}
+				""".formatted(UUID.randomUUID(), trackId)));
+		Integer groupId = JsonPath.read(group.getResponse().getContentAsString(), "$.id");
+		check(contract, covered, "PATCH", "/api/groups/{group_id}",
+			authed(patch("/api/groups/" + groupId), formador)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"description":"Grupo de contrato"}
+					"""));
+		check(contract, covered, "POST", "/api/groups/{group_id}/members",
+			authed(post("/api/groups/" + groupId + "/members"), formador)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"user_email":"%s"}
+					""".formatted(email)));
+		check(contract, covered, "GET", "/api/groups/{group_id}/members",
+			authed(get("/api/groups/" + groupId + "/members"), formador));
+
+		check(contract, covered, "GET", "/api/questions", authed(get("/api/questions"), formador));
+		check(contract, covered, "POST", "/api/questions", authed(post("/api/questions"), formador)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"text":"Pregunta de contrato","options":["A","B"],"correct_index":1,"article_ref":"Art. 1","group_id":%d,"track_id":%d}
+				""".formatted(groupId, trackId)));
+
+		MvcResult syllabus = check(contract, covered, "POST", "/api/groups/{group_id}/syllabi",
+			authed(post("/api/groups/" + groupId + "/syllabi"), formador)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"title":"Temario contrato","track_id":%d}
+					""".formatted(trackId)));
+		Integer syllabusId = JsonPath.read(syllabus.getResponse().getContentAsString(), "$.id");
+		check(contract, covered, "GET", "/api/groups/{group_id}/syllabi",
+			authed(get("/api/groups/" + groupId + "/syllabi"), formador));
+		check(contract, covered, "PATCH", "/api/syllabi/{syllabus_id}",
+			authed(patch("/api/syllabi/" + syllabusId), formador)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"title":"Temario contrato revisado"}
+					"""));
+		MvcResult item = check(contract, covered, "POST", "/api/syllabi/{syllabus_id}/items",
+			authed(post("/api/syllabi/" + syllabusId + "/items"), formador)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"title":"Bloque contrato","body":"Texto demo","sort_order":0}
+					"""));
+		Integer itemId = JsonPath.read(item.getResponse().getContentAsString(), "$.id");
+		check(contract, covered, "GET", "/api/syllabi/{syllabus_id}/items",
+			authed(get("/api/syllabi/" + syllabusId + "/items"), formador));
+		check(contract, covered, "PATCH", "/api/syllabus-items/{item_id}",
+			authed(patch("/api/syllabus-items/" + itemId), formador)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"title":"Bloque contrato revisado"}
+					"""));
+		check(contract, covered, "POST", "/api/syllabus-items/{item_id}/schedule",
+			authed(post("/api/syllabus-items/" + itemId + "/schedule"), formador)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"opens_at":"2026-01-15T09:00:00"}
+					"""));
+		check(contract, covered, "GET", "/api/groups/{group_id}/syllabus-visible",
+			authed(get("/api/groups/" + groupId + "/syllabus-visible"), fresh));
+
+		MvcResult disposable = check(contract, covered, "POST", "/api/syllabi/{syllabus_id}/items",
+			authed(post("/api/syllabi/" + syllabusId + "/items"), formador)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"title":"Bloque temporal","sort_order":1}
+					"""));
+		Integer disposableId = JsonPath.read(disposable.getResponse().getContentAsString(), "$.id");
+		check(contract, covered, "DELETE", "/api/syllabus-items/{item_id}",
+			authed(delete("/api/syllabus-items/" + disposableId), formador));
+
+		check(contract, covered, "GET", "/api/dashboard/trainer-summary",
+			authed(get("/api/dashboard/trainer-summary"), formador));
+
+		String admin = login(contract, covered, "admin@example.com", "DemoAdmin2024!");
+		String slug = "contrato-" + UUID.randomUUID();
+		MvcResult createdTrack = check(contract, covered, "POST", "/api/admin/exam-tracks",
+			authed(post("/api/admin/exam-tracks"), admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"slug":"%s","title":"Itinerario contrato"}
+					""".formatted(slug)));
+		Integer adminTrackId = JsonPath.read(createdTrack.getResponse().getContentAsString(), "$.id");
+		check(contract, covered, "PATCH", "/api/admin/exam-tracks/{track_id}",
+			authed(patch("/api/admin/exam-tracks/" + adminTrackId), admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"title":"Itinerario contrato revisado","is_published":true}
+					"""));
+		check(contract, covered, "GET", "/api/admin/entitlements", authed(get("/api/admin/entitlements"), admin));
+		check(contract, covered, "POST", "/api/admin/entitlements", authed(post("/api/admin/entitlements"), admin)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"trainer_email":"formador@example.com","track_id":%d}
+				""".formatted(adminTrackId)));
+		check(contract, covered, "DELETE", "/api/admin/entitlements",
+			authed(delete("/api/admin/entitlements")
+				.param("trainer_id", trainerId.toString())
+				.param("track_id", adminTrackId.toString()), admin));
+		check(contract, covered, "GET", "/api/admin/trainer-stats", authed(get("/api/admin/trainer-stats"), admin));
+		check(contract, covered, "PATCH", "/api/admin/users/{user_id}/convocatoria",
+			authed(patch("/api/admin/users/" + opositorId + "/convocatoria"), admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"convocatoria_id":"demo-admin-2026"}
+					"""));
+
+		assertEquals(contract.implementedOperations(), covered, "Faltan operaciones del contrato");
+		// El alta nueva queda cubierta por register; el id solo documenta que la respuesta trae usuario.
+		assertEquals(email, JsonPath.read(registered.getResponse().getContentAsString(), "$.email"));
+		if (newUserId == null) {
+			throw new AssertionError("El registro no devolvió id");
+		}
+	}
+
+	private String login(OpenApiContract contract, Set<String> covered, String email, String password) throws Exception {
+		MvcResult result = check(contract, covered, "POST", "/api/auth/login", post("/api/auth/login")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"email":"%s","password":"%s"}
+				""".formatted(email, password)));
+		return JsonPath.read(result.getResponse().getContentAsString(), "$.access_token");
+	}
+
+	private MvcResult check(
+			OpenApiContract contract,
+			Set<String> covered,
+			String method,
+			String path,
+			MockHttpServletRequestBuilder request) throws Exception {
+		MvcResult result = mvc.perform(request).andReturn();
+		contract.assertSuccess(method, path, result.getResponse().getStatus(), result.getResponse().getContentAsString());
+		covered.add(method + " " + path);
+		return result;
+	}
+
+	private static MockHttpServletRequestBuilder authed(MockHttpServletRequestBuilder request, String token) {
+		return request.header("Authorization", "Bearer " + token);
+	}
+}

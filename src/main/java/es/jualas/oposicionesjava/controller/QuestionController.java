@@ -1,0 +1,55 @@
+package es.jualas.oposicionesjava.controller;
+
+import es.jualas.oposicionesjava.dto.QuestionCreate;
+import es.jualas.oposicionesjava.dto.QuestionOut;
+import es.jualas.oposicionesjava.dto.QuestionTake;
+import es.jualas.oposicionesjava.service.PracticeService;
+import es.jualas.oposicionesjava.service.QuestionBankService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@Validated
+@RestController
+@RequestMapping("/api/questions")
+public class QuestionController {
+
+	private final PracticeService practice;
+	private final QuestionBankService bank;
+
+	public QuestionController(PracticeService practice, QuestionBankService bank) {
+		this.practice = practice;
+		this.bank = bank;
+	}
+
+	@GetMapping("/practice")
+	public List<QuestionTake> practice(
+			@AuthenticationPrincipal Jwt jwt,
+			@RequestParam(defaultValue = "5") @Min(1) @Max(50) int limit,
+			@RequestParam(name = "track_id", required = false) Integer trackId) {
+		return practice.practiceSet(AuthenticatedUsers.uid(jwt), limit, trackId);
+	}
+
+	@GetMapping
+	public List<QuestionOut> list(@AuthenticationPrincipal Jwt jwt) {
+		return bank.list(AuthenticatedUsers.uid(jwt));
+	}
+
+	@PostMapping
+	@ResponseStatus(HttpStatus.CREATED)
+	public QuestionOut create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody QuestionCreate body) {
+		return bank.create(AuthenticatedUsers.uid(jwt), body);
+	}
+}

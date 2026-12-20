@@ -1,0 +1,65 @@
+# Stack local: PostgreSQL + API Java + copia del frontend.
+# Puertos solo en 127.0.0.1. 8080 queda libre para otros servicios del equipo.
+services:
+  postgres:
+    build:
+      context: .
+      dockerfile: postgres/Dockerfile
+    image: oposiciones-java-postgres
+    environment:
+      POSTGRES_USER: oposiciones
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cambia-esto}
+      POSTGRES_DB: oposiciones
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oposiciones -d oposiciones"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/oposiciones
+      DB_USER: oposiciones
+      DB_PASSWORD: ${DB_PASSWORD:-cambia-esto}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
+      JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-10080}
+      OPENAPI_ENABLED: ${OPENAPI_ENABLED:-false}
+    ports:
+      - "127.0.0.1:18081:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health | grep -q ok"]
+      interval: 10s
+      timeout: 3s
+      retries: 8
+      start_period: 50s
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5174:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  pgdata:
