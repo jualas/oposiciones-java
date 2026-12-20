@@ -50,7 +50,7 @@ scripts/check.sh
 - **Configuración:** variables de entorno (`DB_URL`, `DB_USER`, `DB_PASSWORD`, `OPENAPI_ENABLED`). `.env` fuera de git.
 - **Seguridad:** CORS cerrado (no `*`). JWT en F2. Swagger apagado salvo `OPENAPI_ENABLED=true`.
 - **Nombres:** sin Lombok. Records para DTO.
-- **Contrato:** no inventar paths; copiar los de `contracts/openapi.json`.
+- **Contrato:** los paths HTTP viven en `contracts/openapi.json`. El paquete de contenido vive en `contracts/paquete-contenido.schema.json`, con un ejemplo ficticio. FastAPI sigue congelado y no incorpora la importación.
 
 ### Verificación
 
@@ -104,3 +104,9 @@ Funciones: `auth`, `practica`, `convocatoria`, `temario`, `formador`, `administr
 **Regla:** `ui → application → data`. `ui` no importa `data`. `domain` no importa React, `fetch` ni las otras capas. Una función solo importa otra por su `index.ts`.
 
 El cliente no inventa rutas: `contractUrl` solo acepta paths de `contracts/openapi.json`, y `schema.d.ts` se regenera en `scripts/check.sh`. La regla la comprueba `frontend/scripts/check-architecture.mjs`. Se verificó una vez que falla si `domain` importa React.
+
+## Importación de paquetes (2026-12-20)
+
+`POST /api/admin/content-packages` solo lo usa un administrador. El cuerpo se valida contra el esquema 1.0.0. `correct_index` fuera de `options` rechaza el paquete. El mismo `package_id` con el mismo contenido no duplica itinerario, temario ni preguntas. Si el contenido cambia, la importación responde conflicto.
+
+La lógica está detrás de `ContentPackageImporter`. El tipo de oposición entra como fila de `exam_tracks`, no como lista fijada en el código. Una pregunta `generated` queda siempre en `pending_review`, aunque el paquete diga otra cosa, y no sale en práctica hasta que se apruebe. El repositorio solo guarda el esquema y el ejemplo ficticio.

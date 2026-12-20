@@ -55,6 +55,15 @@ public class Question {
 	@JoinColumn(name = "track_id")
 	private ExamTrack track;
 
+	@Column(name = "package_id", length = 80)
+	private String packageId;
+
+	@Column(name = "external_id", length = 120)
+	private String externalId;
+
+	@Column(name = "syllabus_uid", length = 80)
+	private String syllabusUid;
+
 	@Column(name = "created_at")
 	private LocalDateTime createdAt;
 
@@ -80,6 +89,24 @@ public class Question {
 		question.group = group;
 		question.track = track;
 		question.createdAt = LocalDateTime.now();
+		return question;
+	}
+
+	public static Question imported(
+			String text,
+			List<String> options,
+			int correctIndex,
+			String articleRef,
+			QuestionSource source,
+			boolean pendingReview,
+			ExamTrack track,
+			String packageId,
+			String externalId,
+			String syllabusUid) {
+		Question question = create(text, options, correctIndex, articleRef, source, pendingReview, null, track);
+		question.packageId = packageId;
+		question.externalId = externalId;
+		question.syllabusUid = syllabusUid;
 		return question;
 	}
 
@@ -117,6 +144,18 @@ public class Question {
 
 	public ExamTrack getTrack() {
 		return track;
+	}
+
+	public String getPackageId() {
+		return packageId;
+	}
+
+	public String getExternalId() {
+		return externalId;
+	}
+
+	public String getSyllabusUid() {
+		return syllabusUid;
 	}
 
 	public LocalDateTime getCreatedAt() {

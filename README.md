@@ -1,6 +1,6 @@
 # oposiciones-java
 
-Backend **Spring Boot** de una plataforma de estudio para oposiciones. Expone el mismo contrato HTTP que la API FastAPI de referencia (`contracts/openapi.json`), de modo que el mismo frontend React puede hablar con cualquiera de los dos backends.
+Backend **Spring Boot** de una plataforma de estudio para oposiciones. El contrato HTTP está en `contracts/openapi.json`. La importación de paquetes de contenido (`POST /api/admin/content-packages`) es propia de este backend; FastAPI queda congelado y no la ofrece.
 
 Es un portfolio Java junior: capas clásicas, contrato compartido y una revisión de seguridad antes de darlo por cerrado.
 
@@ -26,7 +26,7 @@ flowchart LR
 ## Decisiones
 
 - **Capas, no hexagonal.** `controller → service → repository`. Es la estructura que se espera en una entrevista Java junior y la que comprueba ArchUnit. El ADR está en [`docs/architecture/0001-arquitectura.md`](docs/architecture/0001-arquitectura.md).
-- **El mismo contrato que FastAPI.** No se inventan rutas. Los tests de contrato comparan las respuestas correctas con `contracts/openapi.json`. Las fechas salen como `LocalDateTime`, igual que las columnas `TIMESTAMP` de la API de referencia.
+- **Contrato HTTP versionado.** Los tests de contrato comparan las respuestas correctas con `contracts/openapi.json`. Las fechas salen como `LocalDateTime`, igual que las columnas `TIMESTAMP` de la API de referencia. La importación de paquetes es una ruta de este backend.
 - **Autorización por recurso.** El rol se comprueba en el servidor. Un formador solo ve y cambia sus grupos; un intento queda ligado al usuario del token; una pregunta pendiente de revisión no se puede responder.
 - **Swagger apagado por defecto.** Solo se publica con `OPENAPI_ENABLED=true`, pensado para el entorno local.
 - **Sin Lombok.** Records y constructores explícitos.
