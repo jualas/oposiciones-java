@@ -709,9 +709,32 @@ button:disabled {
 }
 
 /* --- Utilidades y badges --- */
-.pre-wrap {
-  white-space: pre-wrap;
-  margin: 0.25rem 0 0.5rem;
+.topic-body {
+  max-width: 75ch;
+  line-height: 1.6;
+}
+
+.topic-body p {
+  margin: 0.4rem 0;
+}
+
+.topic-body h6 {
+  font-size: 1rem;
+  margin: 1.2rem 0 0.3rem;
+}
+
+.topic-norm {
+  font-size: 1.15rem;
+  margin: 1.8rem 0 0.4rem;
+}
+
+.topic-section {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.topic-item {
+  padding-left: 1rem;
 }
 
 .result-box {

@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class McpToolService {
 
+	static final int MAX_PART_CHARS = 20_000;
+
 	private final ObjectMapper mapper;
 	private final MemberGroupService memberGroups;
 	private final SyllabusVisibleService visibleSyllabus;
@@ -77,7 +79,7 @@ public class McpToolService {
 	private Object callOpositor(Integer userId, String name, JsonNode args) {
 		return switch (name) {
 			case "mis_grupos" -> memberGroups.list(userId);
-			case "temario_abierto" -> openSyllabus(userId, requiredInt(args, "group_id"), optionalInt(args, "item_id"));
+			case "temario_abierto" -> openSyllabus(userId, requiredInt(args, "group_id"), optionalInt(args, "item_id"), optionalInt(args, "parte"));
 			case "preguntas_de_practica" -> practice.practiceSet(
 				userId,
 				boundedLimit(args, 5, 10),
@@ -114,7 +116,7 @@ public class McpToolService {
 		};
 	}
 
-	private List<Map<String, Object>> openSyllabus(Integer userId, Integer groupId, Integer itemId) {
+	private List<Map<String, Object>> openSyllabus(Integer userId, Integer groupId, Integer itemId, Integer part) {
 		List<SyllabusVisibleBlock> blocks = visibleSyllabus.visible(userId, groupId, UserRole.opositor);
 		if (itemId == null) {
 			return blocks.stream().map(this::blockMap).toList();
@@ -125,7 +127,7 @@ public class McpToolService {
 					return List.of(Map.of(
 						"syllabus_id", block.syllabusId(),
 						"syllabus_title", block.syllabusTitle(),
-						"item", item));
+						"item", itemPart(item, part == null ? 1 : part)));
 				}
 			}
 		}
@@ -136,8 +138,41 @@ public class McpToolService {
 		Map<String, Object> map = new LinkedHashMap<>();
 		map.put("syllabus_id", block.syllabusId());
 		map.put("syllabus_title", block.syllabusTitle());
-		map.put("items", block.items());
+		map.put("items", block.items().stream()
+			.map(item -> Map.of("id", item.id(), "title", item.title(), "opens_at", item.opensAt()))
+			.toList());
 		return map;
+	}
+
+	private static Map<String, Object> itemPart(SyllabusVisibleItemOut item, int part) {
+		List<String> parts = splitBody(item.body());
+		if (part < 1 || part > parts.size()) {
+			throw new McpInvalidArgumentsException("parte debe estar entre 1 y " + parts.size());
+		}
+		Map<String, Object> map = new LinkedHashMap<>();
+		map.put("id", item.id());
+		map.put("title", item.title());
+		map.put("parte", part);
+		map.put("partes", parts.size());
+		map.put("body", parts.get(part - 1));
+		return map;
+	}
+
+	/** Trocea un tema largo sin cortar líneas, para no llenar el chat de una vez. */
+	static List<String> splitBody(String body) {
+		List<String> parts = new ArrayList<>();
+		StringBuilder current = new StringBuilder();
+		for (String line : (body == null ? "" : body).split("\n", -1)) {
+			boolean full = current.length() + line.length() > MAX_PART_CHARS;
+			boolean articleStart = line.startsWith("### ") && current.length() > MAX_PART_CHARS * 3 / 4;
+			if (!current.isEmpty() && (full || articleStart)) {
+				parts.add(current.toString());
+				current.setLength(0);
+			}
+			current.append(line).append('\n');
+		}
+		parts.add(current.toString());
+		return parts;
 	}
 
 	private static List<Map<String, Object>> opositorTools() {
@@ -145,10 +180,11 @@ public class McpToolService {
 		tools.add(tool("mis_grupos", "Lista los grupos en los que estudia el opositor.", Map.of()));
 		tools.add(tool(
 			"temario_abierto",
-			"Devuelve solo los temas ya abiertos de un grupo. No incluye temas cerrados.",
+			"Lista los temas ya abiertos de un grupo. Con item_id devuelve el texto de ese tema, por partes.",
 			Map.of(
 				"group_id", prop("integer", "Identificador del grupo"),
-				"item_id", prop("integer", "Si se indica, devuelve solo ese tema abierto"))));
+				"item_id", prop("integer", "Si se indica, devuelve el texto de ese tema abierto"),
+				"parte", prop("integer", "Parte del texto del tema, desde 1; la respuesta indica cuántas hay"))));
 		tools.add(tool(
 			"preguntas_de_practica",
 			"Entrega preguntas de práctica de la aplicación, sin la respuesta correcta.",
