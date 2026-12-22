@@ -47,6 +47,18 @@ export function createTrack(
   });
 }
 
+export function patchTrack(
+  token: string,
+  trackId: number,
+  body: { title?: string; is_published?: boolean },
+): Promise<ExamTrack> {
+  return api<ExamTrack>(contractUrl("/api/admin/exam-tracks/{track_id}", { track_id: trackId }), {
+    method: "PATCH",
+    token,
+    body: JSON.stringify(body),
+  });
+}
+
 export function grantEntitlement(token: string, trainerEmail: string, trackId: number): Promise<unknown> {
   return api(contractUrl("/api/admin/entitlements"), {
     method: "POST",

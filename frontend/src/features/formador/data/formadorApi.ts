@@ -1,6 +1,8 @@
 import { api, contractUrl } from "../../../shared/api/client";
 import type {
+  ExamTrack,
   GroupOwned,
+  MembershipOut,
   SyllabusItemOut,
   SyllabusOut,
   TrainerGroup,
@@ -14,11 +16,37 @@ export function loadTrainerGroups(token: string): Promise<GroupOwned[]> {
   return api<GroupOwned[]>(contractUrl("/api/groups"), { token });
 }
 
-export function createGroup(token: string, name: string): Promise<unknown> {
-  return api(contractUrl("/api/groups"), {
+export function loadTrainerTracks(token: string): Promise<ExamTrack[]> {
+  return api<ExamTrack[]>(contractUrl("/api/exam-tracks"), { token });
+}
+
+export function createGroup(
+  token: string,
+  name: string,
+  trackId: number | null = null,
+): Promise<GroupOwned> {
+  return api<GroupOwned>(contractUrl("/api/groups"), {
     method: "POST",
     token,
-    body: JSON.stringify({ name, track_id: null }),
+    body: JSON.stringify({ name, track_id: trackId }),
+  });
+}
+
+export function loadGroupMembers(token: string, groupId: string): Promise<MembershipOut[]> {
+  return api<MembershipOut[]>(contractUrl("/api/groups/{group_id}/members", { group_id: groupId }), {
+    token,
+  });
+}
+
+export function addGroupMember(
+  token: string,
+  groupId: string,
+  userEmail: string,
+): Promise<MembershipOut> {
+  return api<MembershipOut>(contractUrl("/api/groups/{group_id}/members", { group_id: groupId }), {
+    method: "POST",
+    token,
+    body: JSON.stringify({ user_email: userEmail }),
   });
 }
 

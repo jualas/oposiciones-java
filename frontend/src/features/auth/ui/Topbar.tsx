@@ -4,11 +4,13 @@ import { roleLabel } from "../domain/roles";
 export function Topbar({
   me,
   switchingRole,
+  onToggleSidebar,
   onSwitchRole,
   onLogout,
 }: {
   me: User;
   switchingRole?: boolean;
+  onToggleSidebar?: () => void;
   onSwitchRole?: (role: UserRole) => void;
   onLogout: () => void;
 }) {
@@ -17,36 +19,27 @@ export function Topbar({
   const isAlternateView = me.base_role === "administrador" && me.role !== "administrador";
 
   return (
-    <div className="card topbar">
-      <div>
-        <p>
+    <header className="app-topbar">
+      <div className="topbar-left">
+        {onToggleSidebar && (
+          <button
+            type="button"
+            className="btn-ghost btn-menu-mobile"
+            aria-label="Abrir o cerrar menú"
+            onClick={onToggleSidebar}
+          >
+            ☰
+          </button>
+        )}
+        <span className="brand-title">Oposiciones</span>
+        <span className="topbar-divider" aria-hidden="true" />
+        <div className="topbar-user">
           <strong>{me.email}</strong>
           <span className="badge badge-role">{roleLabel[me.role] ?? me.role}</span>
           {isAlternateView && (
-            <span className="muted topbar-view-hint">
-              (vista activa desde cuenta Administrador)
-            </span>
+            <span className="muted topbar-view-hint">Vista desde Administrador</span>
           )}
-        </p>
-        {me.role === "opositor" && (
-          <p className="muted topbar-sub">
-            {me.convocatoria_id ? (
-              <>
-                Tu convocatoria: <span className="mono">{me.convocatoria_id}</span>
-              </>
-            ) : (
-              <>
-                Sin convocatoria declarada. Indícala en «Mi convocatoria» para informes e IA.
-              </>
-            )}
-          </p>
-        )}
-        {me.role === "formador" && (
-          <p className="muted topbar-sub">
-            Tus alumnos declaran convocatoria en su perfil; filtra por convocatoria en el
-            resumen de grupos.
-          </p>
-        )}
+        </div>
       </div>
       <div className="topbar-actions">
         {canSwitch && onSwitchRole && (
@@ -72,7 +65,8 @@ export function Topbar({
           Salir
         </button>
       </div>
-    </div>
+    </header>
   );
 }
+
 

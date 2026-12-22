@@ -1,19 +1,69 @@
-import { useState } from "react";
-import { AdminPanel } from "../features/administracion";
-import { LoginCard, Topbar, useSession } from "../features/auth";
+import { useEffect, useState } from "react";
+import { AdminPanel, type AdminSection } from "../features/administracion";
+import { ApiTokensPanel, LoginCard, Topbar, useSession } from "../features/auth";
 import { ConvocatoriaPanel } from "../features/convocatoria";
-import { TrainerPanel } from "../features/formador";
+import { TrainerPanel, type TrainerSection } from "../features/formador";
 import { PracticePanel } from "../features/practica";
+import { QuestionReviewPanel } from "../features/revision";
 import { VisibleSyllabusPanel } from "../features/temario";
+import type { UserRole } from "../shared/api/types";
+
+type AdminNav = AdminSection | "revision" | "tokens";
+type TrainerNav = TrainerSection | "revision" | "tokens";
+type OpositorNav = "practica" | "temario" | "convocatoria";
+type NavKey = AdminNav | TrainerNav | OpositorNav;
+
+interface NavItem {
+  key: NavKey;
+  label: string;
+  hint: string;
+}
+
+const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
+  administrador: [
+    { key: "catalogo", label: "Catálogo de cuerpos", hint: "Cuerpos y acceso oficial" },
+    { key: "itinerarios", label: "Itinerarios", hint: "Publicar y gestionar" },
+    { key: "activaciones", label: "Formadores", hint: "Activaciones por itinerario" },
+    { key: "estadisticas", label: "Estadísticas", hint: "Resumen global" },
+    { key: "revision", label: "Revisión de preguntas", hint: "Cola pending_review" },
+    { key: "tokens", label: "Tokens API / MCP", hint: "Acceso de agentes" },
+  ],
+  formador: [
+    { key: "resumen", label: "Resumen de grupos", hint: "Rendimiento y fallos" },
+    { key: "grupos", label: "Grupos y alumnos", hint: "Gestión de aulas" },
+    { key: "temario", label: "Temario y calendario", hint: "Bloques y aperturas" },
+    { key: "revision", label: "Preguntas y revisión", hint: "Crear y aprobar" },
+    { key: "tokens", label: "Tokens API / MCP", hint: "Acceso de agentes" },
+  ],
+  opositor: [
+    { key: "practica", label: "Practicar test", hint: "Preguntas por itinerario" },
+    { key: "temario", label: "Mi temario", hint: "Temas abiertos" },
+    { key: "convocatoria", label: "Mi convocatoria", hint: "Objetivo e historial" },
+  ],
+};
+
+function defaultNavFor(role: UserRole): NavKey {
+  return NAV_BY_ROLE[role][0].key;
+}
 
 export default function App() {
   const [err, setErr] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [activeNav, setActiveNav] = useState<NavKey>("practica");
   const session = useSession(setErr);
 
-  return (
-    <main className="app-shell">
-      <h1 className="app-title">Oposiciones (MVP)</h1>
-      {!session.me || !session.token ? (
+  const currentRole = session.me?.role;
+  useEffect(() => {
+    if (!currentRole) return;
+    setActiveNav(defaultNavFor(currentRole));
+    setSidebarOpen(false);
+    setErr(null);
+  }, [currentRole]);
+
+  if (!session.me || !session.token) {
+    return (
+      <main className="login-shell">
+        <h1 className="app-title">Oposiciones</h1>
         <LoginCard
           email={session.email}
           password={session.password}
@@ -25,37 +75,112 @@ export default function App() {
           onLogin={() => void session.login()}
           onRegister={() => void session.register()}
         />
-      ) : (
-        <>
-          <Topbar
-            me={session.me}
-            switchingRole={session.switchingRole}
-            onSwitchRole={(role) => void session.switchRole(role)}
-            onLogout={session.logout}
+      </main>
+    );
+  }
+
+  const me = session.me;
+  const token = session.token;
+  const navItems = NAV_BY_ROLE[me.role];
+  const validNav = navItems.some((item) => item.key === activeNav)
+    ? activeNav
+    : defaultNavFor(me.role);
+
+  const selectNav = (key: NavKey) => {
+    setErr(null);
+    setActiveNav(key);
+    setSidebarOpen(false);
+  };
+
+  return (
+    <div className="app-layout">
+      <Topbar
+        me={me}
+        switchingRole={session.switchingRole}
+        onToggleSidebar={() => setSidebarOpen((open) => !open)}
+        onSwitchRole={(role) => void session.switchRole(role)}
+        onLogout={session.logout}
+      />
+      <div className="app-body">
+        {sidebarOpen && (
+          <div
+            className="sidebar-backdrop"
+            aria-hidden="true"
+            onClick={() => setSidebarOpen(false)}
           />
-          <div className="dashboard-grid" key={session.me.role}>
-            <PracticePanel token={session.token} setErr={setErr} />
-            {session.me.role === "opositor" && (
-              <>
+        )}
+        <aside className={sidebarOpen ? "app-sidebar app-sidebar-open" : "app-sidebar"}>
+          <nav className="sidebar-nav" aria-label="Navegación principal">
+            {navItems.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={
+                  item.key === validNav ? "sidebar-link sidebar-link-active" : "sidebar-link"
+                }
+                aria-current={item.key === validNav ? "page" : undefined}
+                onClick={() => selectNav(item.key)}
+              >
+                <span className="sidebar-link-title">{item.label}</span>
+                <span className="sidebar-link-hint">{item.hint}</span>
+              </button>
+            ))}
+          </nav>
+        </aside>
+
+        <main className="app-main" key={`${me.role}-${validNav}`}>
+          {err && (
+            <div className="error-banner" role="alert">
+              <span>{err}</span>
+              <button type="button" className="btn-ghost" onClick={() => setErr(null)}>
+                Cerrar
+              </button>
+            </div>
+          )}
+
+          {me.role === "administrador" && (
+            <>
+              {(validNav === "catalogo" ||
+                validNav === "itinerarios" ||
+                validNav === "activaciones" ||
+                validNav === "estadisticas") && (
+                <AdminPanel token={token} section={validNav} setErr={setErr} />
+              )}
+              {validNav === "revision" && (
+                <QuestionReviewPanel token={token} canCreate={false} setErr={setErr} />
+              )}
+              {validNav === "tokens" && <ApiTokensPanel token={token} setErr={setErr} />}
+            </>
+          )}
+
+          {me.role === "formador" && (
+            <>
+              {(validNav === "resumen" || validNav === "grupos" || validNav === "temario") && (
+                <TrainerPanel token={token} section={validNav} setErr={setErr} />
+              )}
+              {validNav === "revision" && (
+                <QuestionReviewPanel token={token} canCreate={true} setErr={setErr} />
+              )}
+              {validNav === "tokens" && <ApiTokensPanel token={token} setErr={setErr} />}
+            </>
+          )}
+
+          {me.role === "opositor" && (
+            <>
+              {validNav === "practica" && <PracticePanel token={token} setErr={setErr} />}
+              {validNav === "temario" && <VisibleSyllabusPanel token={token} setErr={setErr} />}
+              {validNav === "convocatoria" && (
                 <ConvocatoriaPanel
-                  token={session.token}
-                  me={session.me}
+                  token={token}
+                  me={me}
                   setErr={setErr}
                   refreshMe={session.refreshMe}
                 />
-                <VisibleSyllabusPanel token={session.token} setErr={setErr} />
-              </>
-            )}
-            {session.me.role === "formador" && (
-              <TrainerPanel token={session.token} setErr={setErr} />
-            )}
-            {session.me.role === "administrador" && (
-              <AdminPanel token={session.token} setErr={setErr} />
-            )}
-          </div>
-          {err && <p className="error">{err}</p>}
-        </>
-      )}
-    </main>
+              )}
+            </>
+          )}
+        </main>
+      </div>
+    </div>
   );
 }

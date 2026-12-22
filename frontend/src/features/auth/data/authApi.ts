@@ -1,5 +1,11 @@
 import { api, contractUrl } from "../../../shared/api/client";
-import type { Token, User, UserRole } from "../../../shared/api/types";
+import type {
+  ApiTokenCreatedOut,
+  ApiTokenOut,
+  Token,
+  User,
+  UserRole,
+} from "../../../shared/api/types";
 
 export function loginRequest(email: string, password: string): Promise<Token> {
   return api<Token>(contractUrl("/api/auth/login"), {
@@ -51,6 +57,29 @@ export function registerRequest(body: {
 
 export function fetchMe(token: string): Promise<User> {
   return api<User>(contractUrl("/api/auth/me"), { token });
+}
+
+export function listApiTokens(token: string): Promise<ApiTokenOut[]> {
+  return api<ApiTokenOut[]>(contractUrl("/api/auth/api-tokens"), { token });
+}
+
+export function createApiToken(
+  token: string,
+  name: string,
+  expiresInDays: number,
+): Promise<ApiTokenCreatedOut> {
+  return api<ApiTokenCreatedOut>(contractUrl("/api/auth/api-tokens"), {
+    method: "POST",
+    token,
+    body: JSON.stringify({ name, expires_in_days: expiresInDays }),
+  });
+}
+
+export function revokeApiToken(token: string, tokenId: number): Promise<void> {
+  return api<void>(contractUrl("/api/auth/api-tokens/{token_id}", { token_id: tokenId }), {
+    method: "DELETE",
+    token,
+  });
 }
 
 

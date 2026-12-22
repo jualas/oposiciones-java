@@ -18,3 +18,7 @@ export type AttemptOut = components["schemas"]["AttemptOut"];
 export type CuerpoCatalog = components["schemas"]["CuerpoCatalogOut"];
 export type CuerpoCatalogItem = components["schemas"]["CuerpoCatalogItem"];
 export type CuerpoPreparar = components["schemas"]["CuerpoPrepararOut"];
+export type QuestionOut = components["schemas"]["QuestionOut"];
+export type ApiTokenOut = components["schemas"]["ApiTokenOut"];
+export type ApiTokenCreatedOut = components["schemas"]["ApiTokenCreatedOut"];
+export type MembershipOut = components["schemas"]["MembershipOut"];
