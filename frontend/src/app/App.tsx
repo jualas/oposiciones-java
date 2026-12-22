@@ -27,8 +27,13 @@ export default function App() {
         />
       ) : (
         <>
-          <Topbar me={session.me} onLogout={session.logout} />
-          <div className="dashboard-grid">
+          <Topbar
+            me={session.me}
+            switchingRole={session.switchingRole}
+            onSwitchRole={(role) => void session.switchRole(role)}
+            onLogout={session.logout}
+          />
+          <div className="dashboard-grid" key={session.me.role}>
             <PracticePanel token={session.token} setErr={setErr} />
             {session.me.role === "opositor" && (
               <>

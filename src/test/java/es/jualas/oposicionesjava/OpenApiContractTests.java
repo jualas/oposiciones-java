@@ -190,6 +190,12 @@ class OpenApiContractTests {
 			authed(get("/api/dashboard/trainer-summary"), formador));
 
 		String admin = login(contract, covered, "admin@example.com", "DemoAdmin2024!");
+		check(contract, covered, "POST", "/api/auth/switch-role",
+			authed(post("/api/auth/switch-role"), admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"role":"formador"}
+					"""));
 		String slug = "contrato-" + UUID.randomUUID();
 		MvcResult createdTrack = check(contract, covered, "POST", "/api/admin/exam-tracks",
 			authed(post("/api/admin/exam-tracks"), admin)

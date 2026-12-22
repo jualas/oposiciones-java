@@ -83,7 +83,7 @@ public class QuestionBankService {
 		}
 		ExamTrack track = body.trackId() == null
 			? null
-			: TrackAssignments.requireAssignable(tracks, entitlements, trainer.getId(), body.trackId());
+			: TrackAssignments.requireAssignable(tracks, entitlements, trainer, body.trackId());
 		Question saved = questions.save(Question.create(
 			body.text(),
 			body.options(),

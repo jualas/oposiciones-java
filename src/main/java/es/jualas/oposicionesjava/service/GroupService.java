@@ -48,7 +48,7 @@ public class GroupService {
 		User owner = TrainerAccess.requireFormador(users, userId);
 		ExamTrack track = body.trackId() == null
 			? null
-			: TrackAssignments.requireAssignable(tracks, entitlements, owner.getId(), body.trackId());
+			: TrackAssignments.requireAssignable(tracks, entitlements, owner, body.trackId());
 		String label = body.syllabusLabel() == null || body.syllabusLabel().isBlank()
 			? DEFAULT_SYLLABUS_LABEL
 			: body.syllabusLabel();
@@ -76,7 +76,7 @@ public class GroupService {
 			group.setSyllabusLabel(body.syllabusLabel());
 		}
 		if (body.trackId() != null) {
-			group.setTrack(TrackAssignments.requireAssignable(tracks, entitlements, owner.getId(), body.trackId()));
+			group.setTrack(TrackAssignments.requireAssignable(tracks, entitlements, owner, body.trackId()));
 		}
 		return GroupOut.from(group);
 	}

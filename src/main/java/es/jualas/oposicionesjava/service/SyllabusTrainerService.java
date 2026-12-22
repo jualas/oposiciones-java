@@ -63,7 +63,7 @@ public class SyllabusTrainerService {
 		Group group = ownedGroup(trainer.getId(), groupId);
 		ExamTrack track = body.trackId() == null
 			? null
-			: TrackAssignments.requireAssignable(tracks, entitlements, trainer.getId(), body.trackId());
+			: TrackAssignments.requireAssignable(tracks, entitlements, trainer, body.trackId());
 		Syllabus saved = syllabi.save(Syllabus.create(group, body.title().trim(), track));
 		return SyllabusOut.from(saved);
 	}
@@ -83,7 +83,7 @@ public class SyllabusTrainerService {
 			syllabus.setTitle(body.title().trim());
 		}
 		if (body.trackId() != null) {
-			syllabus.setTrack(TrackAssignments.requireAssignable(tracks, entitlements, trainer.getId(), body.trackId()));
+			syllabus.setTrack(TrackAssignments.requireAssignable(tracks, entitlements, trainer, body.trackId()));
 		}
 		return SyllabusOut.from(syllabus);
 	}

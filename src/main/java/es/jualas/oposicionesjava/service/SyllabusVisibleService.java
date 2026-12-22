@@ -42,8 +42,16 @@ public class SyllabusVisibleService {
 
 	@Transactional(readOnly = true)
 	public List<SyllabusVisibleBlock> visible(Integer userId, Integer groupId) {
+		return visible(userId, groupId, null);
+	}
+
+	@Transactional(readOnly = true)
+	public List<SyllabusVisibleBlock> visible(Integer userId, Integer groupId, UserRole activeRole) {
 		User user = ActiveUsers.require(users, userId);
-		if (user.getRole() == UserRole.administrador) {
+		UserRole effective = (user.getRole() == UserRole.administrador && activeRole != null)
+			? activeRole
+			: user.getRole();
+		if (effective == UserRole.administrador) {
 			throw new SyllabusAdminForbiddenException();
 		}
 		if (!memberships.existsByUser_IdAndGroup_Id(userId, groupId)) {

@@ -11,7 +11,7 @@ final class TrainerAccess {
 
 	static User requireFormador(UserRepository users, Integer userId) {
 		User user = ActiveUsers.require(users, userId);
-		if (user.getRole() != UserRole.formador) {
+		if (user.getRole() != UserRole.formador && user.getRole() != UserRole.administrador) {
 			throw new TrainerForbiddenException();
 		}
 		return user;

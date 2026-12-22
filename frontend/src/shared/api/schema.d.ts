@@ -614,6 +614,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/switch-role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch Active Role
+         * @description Permite a una cuenta administrador alternar la vista activa entre administrador, formador y opositor sin cerrar sesión.
+         */
+        post: operations["switch_role_api_auth_switch_role_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1090,6 +1110,9 @@ export interface components {
             convocatoria_id?: string | null;
             /** Convocatoria Set At */
             convocatoria_set_at?: string | null;
+            base_role: components["schemas"]["UserRole"];
+            /** Available Roles */
+            available_roles: components["schemas"]["UserRole"][];
         };
         /**
          * UserRole
@@ -1242,6 +1265,12 @@ export interface components {
         RefreshTokenRequest: {
             /** Refresh Token */
             refresh_token: string;
+            /** Active Role */
+            active_role?: components["schemas"]["UserRole"] | null;
+        };
+        /** RoleSwitchRequest */
+        RoleSwitchRequest: {
+            role: components["schemas"]["UserRole"];
         };
     };
     responses: never;
@@ -2562,6 +2591,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_role_api_auth_switch_role_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleSwitchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Token"];
+                };
             };
             /** @description Validation Error */
             422: {

@@ -1,6 +1,7 @@
 import type { components } from "./schema";
 
 export type User = components["schemas"]["UserOut"];
+export type UserRole = components["schemas"]["UserRole"];
 export type Question = components["schemas"]["QuestionTake"];
 export type TrainerGroup = components["schemas"]["TrainerStatsGroup"];
 export type ExamTrack = components["schemas"]["ExamTrackOut"];

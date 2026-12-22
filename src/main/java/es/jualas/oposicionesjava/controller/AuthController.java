@@ -1,11 +1,13 @@
 package es.jualas.oposicionesjava.controller;
 
 import es.jualas.oposicionesjava.dto.RefreshTokenRequest;
+import es.jualas.oposicionesjava.dto.RoleSwitchRequest;
 import es.jualas.oposicionesjava.dto.TokenResponse;
 import es.jualas.oposicionesjava.dto.UserConvocatoriaEventOut;
 import es.jualas.oposicionesjava.dto.UserConvocatoriaPatch;
 import es.jualas.oposicionesjava.dto.UserCreateRequest;
 import es.jualas.oposicionesjava.dto.UserOut;
+import es.jualas.oposicionesjava.service.ApiTokenManagementForbiddenException;
 import es.jualas.oposicionesjava.service.AuthService;
 import es.jualas.oposicionesjava.service.UserNotValidException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -54,21 +56,31 @@ public class AuthController {
 		authService.logout(body);
 	}
 
+	@PostMapping("/switch-role")
+	public TokenResponse switchRole(
+			@AuthenticationPrincipal Jwt jwt,
+			@Valid @RequestBody RoleSwitchRequest body) {
+		if (AuthenticatedUsers.isApiToken(jwt)) {
+			throw new ApiTokenManagementForbiddenException("Los tokens de API no pueden cambiar de perfil");
+		}
+		return authService.switchRole(uid(jwt), body.role());
+	}
+
 	@GetMapping("/me")
 	public UserOut me(@AuthenticationPrincipal Jwt jwt) {
-		return authService.me(uid(jwt));
+		return authService.me(uid(jwt), AuthenticatedUsers.activeRole(jwt));
 	}
 
 	@PatchMapping("/me/convocatoria")
 	public UserOut patchConvocatoria(
 			@AuthenticationPrincipal Jwt jwt,
 			@Valid @RequestBody UserConvocatoriaPatch body) {
-		return authService.patchConvocatoria(uid(jwt), body);
+		return authService.patchConvocatoria(uid(jwt), body, AuthenticatedUsers.activeRole(jwt));
 	}
 
 	@GetMapping("/me/convocatoria-history")
 	public List<UserConvocatoriaEventOut> convocatoriaHistory(@AuthenticationPrincipal Jwt jwt) {
-		return authService.convocatoriaHistory(uid(jwt));
+		return authService.convocatoriaHistory(uid(jwt), AuthenticatedUsers.activeRole(jwt));
 	}
 
 	private static String clientKey(HttpServletRequest request) {

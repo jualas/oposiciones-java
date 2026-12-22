@@ -75,6 +75,56 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.topbar-view-hint {
+  font-size: 0.85rem;
+}
+
+.role-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.4rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+
+.role-switcher-label {
+  font-size: 0.85rem;
+  padding: 0 0.25rem;
+}
+
+.btn-role-switch {
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-main);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.btn-role-switch:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.btn-role-switch-active {
+  background: var(--brand);
+  color: #ffffff;
+  font-weight: 600;
+  cursor: default;
 }
 
 .topbar p {

@@ -86,13 +86,27 @@ public class AuthService {
 		try {
 			RefreshTokenService.RotatedSession rotated = refreshTokens.rotate(request.refreshToken());
 			loginAttempts.reset(clientKey);
-			String access = tokens.createAccessToken(rotated.user());
+			User user = rotated.user();
+			UserRole effective = (user.getRole() == UserRole.administrador && request.activeRole() != null)
+				? request.activeRole()
+				: user.getRole();
+			String access = tokens.createAccessToken(user, effective);
 			return TokenResponse.bearer(access, tokens.accessTokenTtlSeconds(), rotated.refreshToken());
 		}
 		catch (InvalidCredentialsException ex) {
 			loginAttempts.recordFailure(clientKey);
 			throw ex;
 		}
+	}
+
+	@Transactional(readOnly = true)
+	public TokenResponse switchRole(Integer userId, UserRole targetRole) {
+		User user = requireActiveUser(userId);
+		if (user.getRole() != UserRole.administrador) {
+			throw new AdminForbiddenException();
+		}
+		String access = tokens.createAccessToken(user, targetRole);
+		return TokenResponse.bearer(access, tokens.accessTokenTtlSeconds(), null);
 	}
 
 	@Transactional
@@ -102,23 +116,42 @@ public class AuthService {
 
 	@Transactional(readOnly = true)
 	public UserOut me(Integer userId) {
-		return UserOut.from(requireActiveUser(userId));
+		return me(userId, null);
+	}
+
+	@Transactional(readOnly = true)
+	public UserOut me(Integer userId, UserRole activeRole) {
+		return UserOut.from(requireActiveUser(userId), activeRole);
 	}
 
 	@Transactional
 	public UserOut patchConvocatoria(Integer userId, UserConvocatoriaPatch patch) {
+		return patchConvocatoria(userId, patch, null);
+	}
+
+	@Transactional
+	public UserOut patchConvocatoria(Integer userId, UserConvocatoriaPatch patch, UserRole activeRole) {
 		User user = requireActiveUser(userId);
-		if (!user.isOpositor()) {
+		boolean actingAsOpositor = user.isOpositor()
+			|| (user.getRole() == UserRole.administrador && activeRole == UserRole.opositor);
+		if (!actingAsOpositor) {
 			throw new NotOpositorException("Solo opositores declaran convocatoria");
 		}
 		applyConvocatoria(user, patch.convocatoriaId(), "self");
-		return UserOut.from(user);
+		return UserOut.from(user, activeRole);
 	}
 
 	@Transactional(readOnly = true)
 	public List<UserConvocatoriaEventOut> convocatoriaHistory(Integer userId) {
+		return convocatoriaHistory(userId, null);
+	}
+
+	@Transactional(readOnly = true)
+	public List<UserConvocatoriaEventOut> convocatoriaHistory(Integer userId, UserRole activeRole) {
 		User user = requireActiveUser(userId);
-		if (!user.isOpositor()) {
+		boolean actingAsOpositor = user.isOpositor()
+			|| (user.getRole() == UserRole.administrador && activeRole == UserRole.opositor);
+		if (!actingAsOpositor) {
 			throw new NotOpositorException("Historial de convocatoria solo aplica a opositores");
 		}
 		return convocatoriaEvents.findByUserOrderByRecordedAtDesc(user)

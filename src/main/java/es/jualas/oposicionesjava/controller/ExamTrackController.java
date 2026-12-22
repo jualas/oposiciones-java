@@ -19,6 +19,6 @@ public class ExamTrackController {
 
 	@GetMapping("/api/exam-tracks")
 	public List<ExamTrackOut> list(@AuthenticationPrincipal Jwt jwt) {
-		return tracks.list(AuthenticatedUsers.uid(jwt));
+		return tracks.list(AuthenticatedUsers.uid(jwt), AuthenticatedUsers.activeRole(jwt));
 	}
 }

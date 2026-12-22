@@ -1,5 +1,5 @@
 import { api, contractUrl } from "../../../shared/api/client";
-import type { Token, User } from "../../../shared/api/types";
+import type { Token, User, UserRole } from "../../../shared/api/types";
 
 export function loginRequest(email: string, password: string): Promise<Token> {
   return api<Token>(contractUrl("/api/auth/login"), {
@@ -8,10 +8,25 @@ export function loginRequest(email: string, password: string): Promise<Token> {
   });
 }
 
-export function refreshSessionRequest(refreshToken: string): Promise<Token> {
+export function refreshSessionRequest(
+  refreshToken: string,
+  activeRole?: UserRole | null,
+): Promise<Token> {
+  const payload: { refresh_token: string; active_role?: UserRole } = {
+    refresh_token: refreshToken,
+  };
+  if (activeRole) payload.active_role = activeRole;
   return api<Token>(contractUrl("/api/auth/refresh"), {
     method: "POST",
-    body: JSON.stringify({ refresh_token: refreshToken }),
+    body: JSON.stringify(payload),
+  });
+}
+
+export function switchRoleRequest(token: string, role: UserRole): Promise<Token> {
+  return api<Token>(contractUrl("/api/auth/switch-role"), {
+    method: "POST",
+    token,
+    body: JSON.stringify({ role }),
   });
 }
 
@@ -37,4 +52,5 @@ export function registerRequest(body: {
 export function fetchMe(token: string): Promise<User> {
   return api<User>(contractUrl("/api/auth/me"), { token });
 }
+
 

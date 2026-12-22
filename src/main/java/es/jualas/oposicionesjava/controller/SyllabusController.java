@@ -40,7 +40,7 @@ public class SyllabusController {
 	public List<SyllabusVisibleBlock> visible(
 			@AuthenticationPrincipal Jwt jwt,
 			@PathVariable Integer groupId) {
-		return syllabus.visible(AuthenticatedUsers.uid(jwt), groupId);
+		return syllabus.visible(AuthenticatedUsers.uid(jwt), groupId, AuthenticatedUsers.activeRole(jwt));
 	}
 
 	@PostMapping("/api/groups/{groupId}/syllabi")

@@ -1,6 +1,8 @@
 package es.jualas.oposicionesjava.service;
 
 import es.jualas.oposicionesjava.domain.ExamTrack;
+import es.jualas.oposicionesjava.domain.User;
+import es.jualas.oposicionesjava.domain.UserRole;
 import es.jualas.oposicionesjava.repository.ExamTrackRepository;
 import es.jualas.oposicionesjava.repository.TrainerTrackEntitlementRepository;
 
@@ -12,11 +14,14 @@ final class TrackAssignments {
 	static ExamTrack requireAssignable(
 			ExamTrackRepository tracks,
 			TrainerTrackEntitlementRepository entitlements,
-			Integer trainerId,
+			User trainer,
 			Integer trackId) {
 		ExamTrack track = tracks.findById(trackId).orElse(null);
-		if (track == null || !track.isPublished()
-				|| !entitlements.existsByTrainer_IdAndTrack_Id(trainerId, trackId)) {
+		if (track == null || !track.isPublished()) {
+			throw new TrackNotAssignableException();
+		}
+		if (trainer.getRole() != UserRole.administrador
+				&& !entitlements.existsByTrainer_IdAndTrack_Id(trainer.getId(), trackId)) {
 			throw new TrackNotAssignableException();
 		}
 		return track;
@@ -29,3 +34,4 @@ final class TrackAssignments {
 		return tracks.findById(trackId).orElseThrow(TrackMissingException::new);
 	}
 }
+
