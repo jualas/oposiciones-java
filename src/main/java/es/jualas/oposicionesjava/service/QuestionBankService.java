@@ -81,7 +81,9 @@ public class QuestionBankService {
 				throw new GroupNotFoundException();
 			}
 		}
-		ExamTrack track = TrackAssignments.optionalTrack(tracks, body.trackId());
+		ExamTrack track = body.trackId() == null
+			? null
+			: TrackAssignments.requireAssignable(tracks, entitlements, trainer.getId(), body.trackId());
 		Question saved = questions.save(Question.create(
 			body.text(),
 			body.options(),

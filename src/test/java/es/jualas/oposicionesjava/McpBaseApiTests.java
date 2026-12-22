@@ -122,6 +122,16 @@ class McpBaseApiTests {
 					"""))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.pending_review").value(true));
+
+		// Anti-IDOR en creación: otro formador sin entitlement no puede inyectar preguntas en un itinerario ajeno
+		mvc.perform(post("/api/questions")
+				.header("Authorization", "Bearer " + otherTrainer)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"text":"Inyección en track ajeno","options":["A","B"],"correct_index":0,"track_id":%d}
+					""".formatted(trackId)))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.detail").value("Itinerario no publicado o no activado para su cuenta"));
 	}
 
 	@Test
