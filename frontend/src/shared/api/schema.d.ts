@@ -634,6 +634,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/mcp-config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mcp Connection Config */
+        get: operations["mcp_config_api_auth_mcp_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1271,6 +1288,27 @@ export interface components {
         /** RoleSwitchRequest */
         RoleSwitchRequest: {
             role: components["schemas"]["UserRole"];
+        };
+        /** McpConnectionConfigOut */
+        McpConnectionConfigOut: {
+            /**
+             * Surface
+             * @enum {string}
+             */
+            surface: "admin" | "formador" | "opositor";
+            /** Public Base Url */
+            public_base_url?: string | null;
+            /** Endpoint Url */
+            endpoint_url?: string | null;
+            /** Oauth Supported */
+            oauth_supported: boolean;
+            /** Endpoint Ready */
+            endpoint_ready: boolean;
+            /**
+             * Auth Method
+             * @enum {string}
+             */
+            auth_method: "bearer_token";
         };
     };
     responses: never;
@@ -2632,6 +2670,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mcp_config_api_auth_mcp_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpConnectionConfigOut"];
                 };
             };
         };

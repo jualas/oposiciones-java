@@ -140,16 +140,45 @@ class McpBaseApiTests {
 		String trainerJwt = login("formador@example.com", "DemoFormador2024!");
 		String opositorJwt = login("opositor@example.com", "DemoOpositor2024!");
 
-		// Opositor no puede crear ni listar tokens API
-		mvc.perform(get("/api/auth/api-tokens").header("Authorization", "Bearer " + opositorJwt))
-			.andExpect(status().isForbidden());
-		mvc.perform(post("/api/auth/api-tokens")
+		// Opositor crea un token personal acotado estrictamente a su rol opositor
+		MvcResult opositorTokenRes = mvc.perform(post("/api/auth/api-tokens")
 				.header("Authorization", "Bearer " + opositorJwt)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
-					{"name":"Opositor intento"}
+					{"name":"Tutor Claude opositor","expires_in_days":15}
 					"""))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.scope").value("opositor"))
+			.andExpect(jsonPath("$.token").isString())
+			.andReturn();
+		Integer opositorTokenId = JsonPath.read(opositorTokenRes.getResponse().getContentAsString(), "$.id");
+		String opositorRawToken = JsonPath.read(opositorTokenRes.getResponse().getContentAsString(), "$.token");
+		assertThat(opositorRawToken).startsWith("opo_pat_");
+
+		// El token de opositor solo vale en su superficie MCP: la API REST de intentos revela la clave
+		mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + opositorRawToken))
 			.andExpect(status().isForbidden());
+		mvc.perform(get("/api/questions/practice").header("Authorization", "Bearer " + opositorRawToken))
+			.andExpect(status().isForbidden());
+		mvc.perform(get("/api/attempts/mine").header("Authorization", "Bearer " + opositorRawToken))
+			.andExpect(status().isForbidden());
+		mvc.perform(get("/api/auth/api-tokens").header("Authorization", "Bearer " + opositorRawToken))
+			.andExpect(status().isForbidden());
+		mvc.perform(delete("/api/auth/api-tokens/" + opositorTokenId).header("Authorization", "Bearer " + opositorJwt))
+			.andExpect(status().isNoContent());
+
+		// Configuración MCP refleja la superficie de la cuenta y no anuncia OAuth
+		mvc.perform(get("/api/auth/mcp-config").header("Authorization", "Bearer " + opositorJwt))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.surface").value("opositor"))
+			.andExpect(jsonPath("$.oauth_supported").value(false))
+			.andExpect(jsonPath("$.auth_method").value("bearer_token"));
+		mvc.perform(get("/api/auth/mcp-config").header("Authorization", "Bearer " + trainerJwt))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.surface").value("formador"));
+		mvc.perform(get("/api/auth/mcp-config").header("Authorization", "Bearer " + adminJwt))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.surface").value("admin"));
 
 		// Formador crea un token revocable
 		MvcResult trainerTokenRes = mvc.perform(post("/api/auth/api-tokens")

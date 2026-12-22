@@ -43,3 +43,5 @@ app:
     secret: ${JWT_SECRET}
     expiration-minutes: ${JWT_EXPIRE_MINUTES:60}
     refresh-expiration-days: ${JWT_REFRESH_EXPIRE_DAYS:7}
+  mcp:
+    public-url: ${MCP_PUBLIC_URL:}

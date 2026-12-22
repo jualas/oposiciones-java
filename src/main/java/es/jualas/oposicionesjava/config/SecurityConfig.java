@@ -24,6 +24,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 @Configuration
 public class SecurityConfig {
@@ -70,10 +71,16 @@ public class SecurityConfig {
 	}
 
 	@Bean
+	OpositorApiTokenFilter opositorApiTokenFilter(RestAuthHandlers authHandlers) {
+		return new OpositorApiTokenFilter(authHandlers);
+	}
+
+	@Bean
 	SecurityFilterChain securityFilterChain(
 			HttpSecurity http,
 			JwtAuthenticationConverter jwtAuthenticationConverter,
 			RestAuthHandlers authHandlers,
+			OpositorApiTokenFilter opositorApiTokenFilter,
 			@Value("${springdoc.api-docs.enabled:false}") boolean openApiEnabled) throws Exception {
 		http
 			.csrf(csrf -> csrf.disable())
@@ -88,7 +95,8 @@ public class SecurityConfig {
 					auth.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**")
 						.permitAll();
 				}
-				auth.requestMatchers("/api/admin/**").hasRole("ADMINISTRADOR")
+				auth.requestMatchers("/mcp/**").authenticated()
+					.requestMatchers("/api/admin/**").hasRole("ADMINISTRADOR")
 					.requestMatchers(HttpMethod.GET, "/api/groups/*/syllabus-visible").authenticated()
 					.requestMatchers("/api/groups/**").hasRole("FORMADOR")
 					.requestMatchers(HttpMethod.GET, "/api/questions/practice").authenticated()
@@ -99,8 +107,8 @@ public class SecurityConfig {
 					.requestMatchers(HttpMethod.POST, "/api/questions", "/api/questions/").hasRole("FORMADOR")
 					.requestMatchers("/api/syllabi/**", "/api/syllabus-items/**").hasRole("FORMADOR")
 					.requestMatchers("/api/dashboard/**").hasRole("FORMADOR")
-					.requestMatchers("/api/auth/api-tokens", "/api/auth/api-tokens/**")
-						.hasAnyRole("ADMINISTRADOR", "FORMADOR")
+					.requestMatchers("/api/auth/api-tokens", "/api/auth/api-tokens/**").authenticated()
+					.requestMatchers("/api/auth/mcp-config").authenticated()
 					.requestMatchers("/api/auth/me", "/api/auth/me/**").authenticated()
 					.anyRequest().authenticated();
 			})
@@ -110,7 +118,8 @@ public class SecurityConfig {
 				.accessDeniedHandler(authHandlers))
 			.exceptionHandling(ex -> ex
 				.authenticationEntryPoint(authHandlers)
-				.accessDeniedHandler(authHandlers));
+				.accessDeniedHandler(authHandlers))
+			.addFilterAfter(opositorApiTokenFilter, AuthorizationFilter.class);
 		return http.build();
 	}
 }

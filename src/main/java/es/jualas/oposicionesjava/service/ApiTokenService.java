@@ -2,7 +2,6 @@ package es.jualas.oposicionesjava.service;
 
 import es.jualas.oposicionesjava.domain.ApiToken;
 import es.jualas.oposicionesjava.domain.User;
-import es.jualas.oposicionesjava.domain.UserRole;
 import es.jualas.oposicionesjava.dto.ApiTokenCreateRequest;
 import es.jualas.oposicionesjava.dto.ApiTokenCreatedOut;
 import es.jualas.oposicionesjava.dto.ApiTokenOut;
@@ -100,9 +99,6 @@ public class ApiTokenService {
 		if (token.isRevoked() || token.isExpiredAt(now) || !user.isActive()) {
 			return Optional.empty();
 		}
-		if (user.getRole() != UserRole.administrador && user.getRole() != UserRole.formador) {
-			return Optional.empty();
-		}
 		if (!user.getRole().name().equals(token.getScope())) {
 			return Optional.empty();
 		}
@@ -126,12 +122,7 @@ public class ApiTokenService {
 	}
 
 	private User requireTokenCapableUser(Integer userId) {
-		User user = ActiveUsers.require(users, userId);
-		if (user.getRole() != UserRole.administrador && user.getRole() != UserRole.formador) {
-			throw new ApiTokenManagementForbiddenException(
-				"Solo administradores y formadores pueden gestionar tokens de API");
-		}
-		return user;
+		return ActiveUsers.require(users, userId);
 	}
 
 	private String generateRawToken() {

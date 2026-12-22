@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import es.jualas.oposicionesjava.config.McpProperties;
 import es.jualas.oposicionesjava.domain.User;
 import es.jualas.oposicionesjava.domain.UserRole;
 import es.jualas.oposicionesjava.dto.TokenResponse;
@@ -48,7 +49,7 @@ class AuthServiceTest {
 	@BeforeEach
 	void setUp() {
 		limiter = new LoginAttemptLimiter();
-		auth = new AuthService(users, events, passwords, tokens, refreshTokens, limiter);
+		auth = new AuthService(users, events, passwords, tokens, refreshTokens, limiter, new McpProperties(null));
 	}
 
 	@Test

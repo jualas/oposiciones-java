@@ -2,6 +2,7 @@ import { api, contractUrl } from "../../../shared/api/client";
 import type {
   ApiTokenCreatedOut,
   ApiTokenOut,
+  McpConnectionConfig,
   Token,
   User,
   UserRole,
@@ -57,6 +58,10 @@ export function registerRequest(body: {
 
 export function fetchMe(token: string): Promise<User> {
   return api<User>(contractUrl("/api/auth/me"), { token });
+}
+
+export function fetchMcpConfig(token: string): Promise<McpConnectionConfig> {
+  return api<McpConnectionConfig>(contractUrl("/api/auth/mcp-config"), { token });
 }
 
 export function listApiTokens(token: string): Promise<ApiTokenOut[]> {

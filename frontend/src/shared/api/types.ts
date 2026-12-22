@@ -21,4 +21,5 @@ export type CuerpoPreparar = components["schemas"]["CuerpoPrepararOut"];
 export type QuestionOut = components["schemas"]["QuestionOut"];
 export type ApiTokenOut = components["schemas"]["ApiTokenOut"];
 export type ApiTokenCreatedOut = components["schemas"]["ApiTokenCreatedOut"];
+export type McpConnectionConfig = components["schemas"]["McpConnectionConfigOut"];
 export type MembershipOut = components["schemas"]["MembershipOut"];

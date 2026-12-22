@@ -67,6 +67,7 @@ class OpenApiContractTests {
 				{"refresh_token":"%s"}
 				""".formatted(rotatedRefresh)));
 		check(contract, covered, "GET", "/api/auth/me", authed(get("/api/auth/me"), fresh));
+		check(contract, covered, "GET", "/api/auth/mcp-config", authed(get("/api/auth/mcp-config"), fresh));
 		check(contract, covered, "PATCH", "/api/auth/me/convocatoria", authed(patch("/api/auth/me/convocatoria"), fresh)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("""

@@ -1,5 +1,6 @@
 package es.jualas.oposicionesjava.controller;
 
+import es.jualas.oposicionesjava.dto.McpConnectionConfigOut;
 import es.jualas.oposicionesjava.dto.RefreshTokenRequest;
 import es.jualas.oposicionesjava.dto.RoleSwitchRequest;
 import es.jualas.oposicionesjava.dto.TokenResponse;
@@ -69,6 +70,11 @@ public class AuthController {
 	@GetMapping("/me")
 	public UserOut me(@AuthenticationPrincipal Jwt jwt) {
 		return authService.me(uid(jwt), AuthenticatedUsers.activeRole(jwt));
+	}
+
+	@GetMapping("/mcp-config")
+	public McpConnectionConfigOut mcpConfig(@AuthenticationPrincipal Jwt jwt) {
+		return authService.mcpConfig(uid(jwt));
 	}
 
 	@PatchMapping("/me/convocatoria")

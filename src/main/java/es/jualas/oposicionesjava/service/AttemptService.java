@@ -5,6 +5,7 @@ import es.jualas.oposicionesjava.domain.Question;
 import es.jualas.oposicionesjava.domain.User;
 import es.jualas.oposicionesjava.dto.AttemptCreate;
 import es.jualas.oposicionesjava.dto.AttemptOut;
+import es.jualas.oposicionesjava.dto.TutorMistakeOut;
 import es.jualas.oposicionesjava.repository.AttemptRepository;
 import es.jualas.oposicionesjava.repository.QuestionRepository;
 import es.jualas.oposicionesjava.repository.UserRepository;
@@ -45,5 +46,18 @@ public class AttemptService {
 	public List<AttemptOut> mine(Integer userId) {
 		ActiveUsers.require(users, userId);
 		return attempts.findMine(userId).stream().map(AttemptOut::from).toList();
+	}
+
+	@Transactional(readOnly = true)
+	public List<TutorMistakeOut> mistakesForTutor(Integer userId) {
+		ActiveUsers.require(users, userId);
+		return attempts.findMine(userId).stream()
+			.filter(attempt -> !attempt.isCorrect())
+			.map(attempt -> new TutorMistakeOut(
+				attempt.getQuestion().getId(),
+				attempt.getQuestion().getText(),
+				attempt.getSelectedIndex(),
+				attempt.getCreatedAt()))
+			.toList();
 	}
 }

@@ -1,8 +1,10 @@
 package es.jualas.oposicionesjava.service;
 
+import es.jualas.oposicionesjava.config.McpProperties;
 import es.jualas.oposicionesjava.domain.User;
 import es.jualas.oposicionesjava.domain.UserConvocatoriaEvent;
 import es.jualas.oposicionesjava.domain.UserRole;
+import es.jualas.oposicionesjava.dto.McpConnectionConfigOut;
 import es.jualas.oposicionesjava.dto.RefreshTokenRequest;
 import es.jualas.oposicionesjava.dto.TokenResponse;
 import es.jualas.oposicionesjava.dto.UserConvocatoriaEventOut;
@@ -25,6 +27,7 @@ public class AuthService {
 	private final TokenService tokens;
 	private final RefreshTokenService refreshTokens;
 	private final LoginAttemptLimiter loginAttempts;
+	private final McpProperties mcpProperties;
 
 	public AuthService(
 			UserRepository users,
@@ -32,13 +35,15 @@ public class AuthService {
 			PasswordEncoder passwords,
 			TokenService tokens,
 			RefreshTokenService refreshTokens,
-			LoginAttemptLimiter loginAttempts) {
+			LoginAttemptLimiter loginAttempts,
+			McpProperties mcpProperties) {
 		this.users = users;
 		this.convocatoriaEvents = convocatoriaEvents;
 		this.passwords = passwords;
 		this.tokens = tokens;
 		this.refreshTokens = refreshTokens;
 		this.loginAttempts = loginAttempts;
+		this.mcpProperties = mcpProperties;
 	}
 
 	@Transactional
@@ -122,6 +127,17 @@ public class AuthService {
 	@Transactional(readOnly = true)
 	public UserOut me(Integer userId, UserRole activeRole) {
 		return UserOut.from(requireActiveUser(userId), activeRole);
+	}
+
+	@Transactional(readOnly = true)
+	public McpConnectionConfigOut mcpConfig(Integer userId) {
+		User user = requireActiveUser(userId);
+		String surface = switch (user.getRole()) {
+			case administrador -> "admin";
+			case formador -> "formador";
+			case opositor -> "opositor";
+		};
+		return McpConnectionConfigOut.forSurface(surface, mcpProperties.publicUrl());
 	}
 
 	@Transactional
