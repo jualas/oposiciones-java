@@ -1,14 +1,31 @@
 import { useCallback, useEffect, useState } from "react";
 import { catchToMessage } from "../../../shared/api/errors";
 import type { User } from "../../../shared/api/types";
-import { fetchMe, loginRequest, registerRequest } from "../data/authApi";
+import {
+  fetchMe,
+  loginRequest,
+  logoutRequest,
+  refreshSessionRequest,
+  registerRequest,
+} from "../data/authApi";
+
+const TOKEN_KEY = "token";
+const REFRESH_KEY = "refresh_token";
+const SILENT_REFRESH_MS = 45 * 60 * 1000;
 
 export function useSession(setErr: (value: string | null) => void) {
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem("token"));
+  const [token, setToken] = useState<string | null>(() => localStorage.getItem(TOKEN_KEY));
   const [me, setMe] = useState<User | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [registerConvocatoria, setRegisterConvocatoria] = useState("");
+
+  const clearSession = useCallback(() => {
+    setMe(null);
+    setToken(null);
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_KEY);
+  }, []);
 
   const refreshMe = useCallback(async () => {
     if (!token) {
@@ -19,22 +36,58 @@ export function useSession(setErr: (value: string | null) => void) {
       const u = await fetchMe(token);
       setMe(u);
     } catch {
-      setMe(null);
-      setToken(null);
-      localStorage.removeItem("token");
+      const storedRefresh = localStorage.getItem(REFRESH_KEY);
+      if (!storedRefresh) {
+        clearSession();
+        return;
+      }
+      try {
+        const rotated = await refreshSessionRequest(storedRefresh);
+        localStorage.setItem(TOKEN_KEY, rotated.access_token);
+        if (rotated.refresh_token) {
+          localStorage.setItem(REFRESH_KEY, rotated.refresh_token);
+        }
+        setToken(rotated.access_token);
+        const u = await fetchMe(rotated.access_token);
+        setMe(u);
+      } catch {
+        clearSession();
+      }
     }
-  }, [token]);
+  }, [token, clearSession]);
 
   useEffect(() => {
     void refreshMe();
   }, [refreshMe]);
+
+  useEffect(() => {
+    if (!token) return;
+    const timer = window.setInterval(async () => {
+      const storedRefresh = localStorage.getItem(REFRESH_KEY);
+      if (!storedRefresh) return;
+      try {
+        const rotated = await refreshSessionRequest(storedRefresh);
+        localStorage.setItem(TOKEN_KEY, rotated.access_token);
+        if (rotated.refresh_token) {
+          localStorage.setItem(REFRESH_KEY, rotated.refresh_token);
+        }
+        setToken(rotated.access_token);
+      } catch {
+        clearSession();
+      }
+    }, SILENT_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [token, clearSession]);
 
   const login = async () => {
     setErr(null);
     try {
       const t = await loginRequest(email, password);
       setToken(t.access_token);
-      localStorage.setItem("token", t.access_token);
+      localStorage.setItem(TOKEN_KEY, t.access_token);
+      if (t.refresh_token) {
+        localStorage.setItem(REFRESH_KEY, t.refresh_token);
+      }
     } catch (e) {
       setErr(catchToMessage(e));
     }
@@ -60,9 +113,11 @@ export function useSession(setErr: (value: string | null) => void) {
   };
 
   const logout = () => {
-    setToken(null);
-    localStorage.removeItem("token");
-    setMe(null);
+    const storedRefresh = localStorage.getItem(REFRESH_KEY);
+    clearSession();
+    if (storedRefresh) {
+      void logoutRequest(storedRefresh).catch(() => undefined);
+    }
   };
 
   return {
@@ -80,3 +135,4 @@ export function useSession(setErr: (value: string | null) => void) {
     logout,
   };
 }
+

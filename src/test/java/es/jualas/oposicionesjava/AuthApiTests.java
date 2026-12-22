@@ -1,5 +1,6 @@
 package es.jualas.oposicionesjava;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -133,6 +134,75 @@ class AuthApiTests {
 		String token = login("formador@example.com", "DemoFormador2024!");
 		mvc.perform(get("/api/admin/users/1/convocatoria").header("Authorization", "Bearer " + token))
 			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void shortLivedJwtRefreshesWithRotationAndRevokesOnReuseOrLogout() throws Exception {
+		MvcResult loginRes = mvc.perform(post("/api/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"email":"opositor@example.com","password":"DemoOpositor2024!"}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.expires_in").value(3600))
+			.andExpect(jsonPath("$.refresh_token").isString())
+			.andReturn();
+		String rt1 = JsonPath.read(loginRes.getResponse().getContentAsString(), "$.refresh_token");
+		assertThat(rt1).startsWith("opo_rt_");
+
+		// Rotación normal -> emite rt2 y nuevo access_token
+		MvcResult refRes = mvc.perform(post("/api/auth/refresh")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"refresh_token":"%s"}
+					""".formatted(rt1)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.expires_in").value(3600))
+			.andExpect(jsonPath("$.refresh_token").isString())
+			.andReturn();
+		String access2 = JsonPath.read(refRes.getResponse().getContentAsString(), "$.access_token");
+		String rt2 = JsonPath.read(refRes.getResponse().getContentAsString(), "$.refresh_token");
+		assertThat(rt2).isNotEqualTo(rt1);
+
+		mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + access2))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.email").value("opositor@example.com"));
+
+		// Reutilizar rt1 ya rotado -> 401 y revoca TODA la familia (rt2 también deja de valer)
+		mvc.perform(post("/api/auth/refresh")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"refresh_token":"%s"}
+					""".formatted(rt1)))
+			.andExpect(status().isUnauthorized());
+		mvc.perform(post("/api/auth/refresh")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"refresh_token":"%s"}
+					""".formatted(rt2)))
+			.andExpect(status().isUnauthorized());
+
+		// Logout revoca la familia inmediatamente
+		MvcResult loginRes2 = mvc.perform(post("/api/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"email":"opositor@example.com","password":"DemoOpositor2024!"}
+					"""))
+			.andExpect(status().isOk())
+			.andReturn();
+		String rtLogout = JsonPath.read(loginRes2.getResponse().getContentAsString(), "$.refresh_token");
+		mvc.perform(post("/api/auth/logout")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"refresh_token":"%s"}
+					""".formatted(rtLogout)))
+			.andExpect(status().isNoContent());
+		mvc.perform(post("/api/auth/refresh")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"refresh_token":"%s"}
+					""".formatted(rtLogout)))
+			.andExpect(status().isUnauthorized());
 	}
 
 	private String login(String email, String password) throws Exception {

@@ -21,6 +21,10 @@ public class TokenService {
 		this.properties = properties;
 	}
 
+	public long accessTokenTtlSeconds() {
+		return properties.expirationMinutes() * 60;
+	}
+
 	public String createAccessToken(User user) {
 		Instant now = Instant.now();
 		JwtClaimsSet claims = JwtClaimsSet.builder()
@@ -28,7 +32,7 @@ public class TokenService {
 			.claim("uid", user.getId())
 			.claim("role", user.getRole().name())
 			.issuedAt(now)
-			.expiresAt(now.plusSeconds(properties.expirationMinutes() * 60))
+			.expiresAt(now.plusSeconds(accessTokenTtlSeconds()))
 			.build();
 		JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 		return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

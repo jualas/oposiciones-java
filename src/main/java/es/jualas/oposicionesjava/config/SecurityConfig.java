@@ -83,7 +83,7 @@ public class SecurityConfig {
 			.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 			.authorizeHttpRequests(auth -> {
 				auth.requestMatchers("/api/health", "/actuator/health", "/actuator/health/**").permitAll()
-					.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll();
+					.requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll();
 				if (openApiEnabled) {
 					auth.requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**")
 						.permitAll();

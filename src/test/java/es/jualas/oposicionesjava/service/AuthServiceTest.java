@@ -38,6 +38,9 @@ class AuthServiceTest {
 	@Mock
 	TokenService tokens;
 
+	@Mock
+	RefreshTokenService refreshTokens;
+
 	LoginAttemptLimiter limiter;
 
 	AuthService auth;
@@ -45,7 +48,7 @@ class AuthServiceTest {
 	@BeforeEach
 	void setUp() {
 		limiter = new LoginAttemptLimiter();
-		auth = new AuthService(users, events, passwords, tokens, limiter);
+		auth = new AuthService(users, events, passwords, tokens, refreshTokens, limiter);
 	}
 
 	@Test
@@ -90,6 +93,8 @@ class AuthServiceTest {
 		when(users.findByEmail("opositor@example.com")).thenReturn(Optional.of(user));
 		when(passwords.matches("DemoOpositor2024!", "hash")).thenReturn(true);
 		when(tokens.createAccessToken(user)).thenReturn("jwt-demo");
+		when(tokens.accessTokenTtlSeconds()).thenReturn(3600L);
+		when(refreshTokens.issue(user)).thenReturn("opo_rt_demo1234567890");
 
 		TokenResponse token = auth.login(
 			new UserCreateRequest("opositor@example.com", "DemoOpositor2024!", null, null, null),
@@ -97,6 +102,8 @@ class AuthServiceTest {
 
 		assertThat(token.accessToken()).isEqualTo("jwt-demo");
 		assertThat(token.tokenType()).isEqualTo("bearer");
+		assertThat(token.expiresIn()).isEqualTo(3600L);
+		assertThat(token.refreshToken()).isEqualTo("opo_rt_demo1234567890");
 	}
 
 	@Test

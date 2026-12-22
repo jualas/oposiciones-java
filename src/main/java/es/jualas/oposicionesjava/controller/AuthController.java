@@ -1,5 +1,6 @@
 package es.jualas.oposicionesjava.controller;
 
+import es.jualas.oposicionesjava.dto.RefreshTokenRequest;
 import es.jualas.oposicionesjava.dto.TokenResponse;
 import es.jualas.oposicionesjava.dto.UserConvocatoriaEventOut;
 import es.jualas.oposicionesjava.dto.UserConvocatoriaPatch;
@@ -40,6 +41,17 @@ public class AuthController {
 	@PostMapping("/login")
 	public TokenResponse login(@Valid @RequestBody UserCreateRequest body, HttpServletRequest request) {
 		return authService.login(body, clientKey(request));
+	}
+
+	@PostMapping("/refresh")
+	public TokenResponse refresh(@Valid @RequestBody RefreshTokenRequest body, HttpServletRequest request) {
+		return authService.refresh(body, clientKey(request));
+	}
+
+	@PostMapping("/logout")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void logout(@Valid @RequestBody RefreshTokenRequest body) {
+		authService.logout(body);
 	}
 
 	@GetMapping("/me")

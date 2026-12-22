@@ -3,6 +3,7 @@ package es.jualas.oposicionesjava.service;
 import es.jualas.oposicionesjava.domain.User;
 import es.jualas.oposicionesjava.domain.UserConvocatoriaEvent;
 import es.jualas.oposicionesjava.domain.UserRole;
+import es.jualas.oposicionesjava.dto.RefreshTokenRequest;
 import es.jualas.oposicionesjava.dto.TokenResponse;
 import es.jualas.oposicionesjava.dto.UserConvocatoriaEventOut;
 import es.jualas.oposicionesjava.dto.UserConvocatoriaPatch;
@@ -22,6 +23,7 @@ public class AuthService {
 	private final UserConvocatoriaEventRepository convocatoriaEvents;
 	private final PasswordEncoder passwords;
 	private final TokenService tokens;
+	private final RefreshTokenService refreshTokens;
 	private final LoginAttemptLimiter loginAttempts;
 
 	public AuthService(
@@ -29,11 +31,13 @@ public class AuthService {
 			UserConvocatoriaEventRepository convocatoriaEvents,
 			PasswordEncoder passwords,
 			TokenService tokens,
+			RefreshTokenService refreshTokens,
 			LoginAttemptLimiter loginAttempts) {
 		this.users = users;
 		this.convocatoriaEvents = convocatoriaEvents;
 		this.passwords = passwords;
 		this.tokens = tokens;
+		this.refreshTokens = refreshTokens;
 		this.loginAttempts = loginAttempts;
 	}
 
@@ -54,12 +58,12 @@ public class AuthService {
 		return UserOut.from(user);
 	}
 
-	@Transactional(readOnly = true)
+	@Transactional
 	public TokenResponse login(UserCreateRequest request) {
 		return login(request, "unknown");
 	}
 
-	@Transactional(readOnly = true)
+	@Transactional
 	public TokenResponse login(UserCreateRequest request, String clientKey) {
 		loginAttempts.check(clientKey);
 		User user = users.findByEmail(request.email()).orElse(null);
@@ -71,7 +75,29 @@ public class AuthService {
 			throw new InactiveUserException();
 		}
 		loginAttempts.reset(clientKey);
-		return TokenResponse.bearer(tokens.createAccessToken(user));
+		String access = tokens.createAccessToken(user);
+		String refresh = refreshTokens.issue(user);
+		return TokenResponse.bearer(access, tokens.accessTokenTtlSeconds(), refresh);
+	}
+
+	@Transactional(noRollbackFor = InvalidCredentialsException.class)
+	public TokenResponse refresh(RefreshTokenRequest request, String clientKey) {
+		loginAttempts.check(clientKey);
+		try {
+			RefreshTokenService.RotatedSession rotated = refreshTokens.rotate(request.refreshToken());
+			loginAttempts.reset(clientKey);
+			String access = tokens.createAccessToken(rotated.user());
+			return TokenResponse.bearer(access, tokens.accessTokenTtlSeconds(), rotated.refreshToken());
+		}
+		catch (InvalidCredentialsException ex) {
+			loginAttempts.recordFailure(clientKey);
+			throw ex;
+		}
+	}
+
+	@Transactional
+	public void logout(RefreshTokenRequest request) {
+		refreshTokens.revoke(request.refreshToken());
 	}
 
 	@Transactional(readOnly = true)
@@ -117,3 +143,4 @@ public class AuthService {
 		convocatoriaEvents.save(UserConvocatoriaEvent.record(user, previous, newId, source));
 	}
 }
+

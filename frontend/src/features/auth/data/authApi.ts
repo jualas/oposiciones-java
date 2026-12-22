@@ -8,6 +8,20 @@ export function loginRequest(email: string, password: string): Promise<Token> {
   });
 }
 
+export function refreshSessionRequest(refreshToken: string): Promise<Token> {
+  return api<Token>(contractUrl("/api/auth/refresh"), {
+    method: "POST",
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  });
+}
+
+export function logoutRequest(refreshToken: string): Promise<void> {
+  return api<void>(contractUrl("/api/auth/logout"), {
+    method: "POST",
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  });
+}
+
 export function registerRequest(body: {
   email: string;
   password: string;
@@ -23,3 +37,4 @@ export function registerRequest(body: {
 export function fetchMe(token: string): Promise<User> {
   return api<User>(contractUrl("/api/auth/me"), { token });
 }
+

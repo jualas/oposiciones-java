@@ -48,7 +48,24 @@ class OpenApiContractTests {
 				""".formatted(email)));
 		Integer newUserId = JsonPath.read(registered.getResponse().getContentAsString(), "$.id");
 
-		String fresh = login(contract, covered, email, "DemoNueva2024!");
+		MvcResult freshLogin = check(contract, covered, "POST", "/api/auth/login", post("/api/auth/login")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"email":"%s","password":"DemoNueva2024!"}
+				""".formatted(email)));
+		String fresh = JsonPath.read(freshLogin.getResponse().getContentAsString(), "$.access_token");
+		String freshRefresh = JsonPath.read(freshLogin.getResponse().getContentAsString(), "$.refresh_token");
+		MvcResult refreshed = check(contract, covered, "POST", "/api/auth/refresh", post("/api/auth/refresh")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"refresh_token":"%s"}
+				""".formatted(freshRefresh)));
+		String rotatedRefresh = JsonPath.read(refreshed.getResponse().getContentAsString(), "$.refresh_token");
+		check(contract, covered, "POST", "/api/auth/logout", post("/api/auth/logout")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"refresh_token":"%s"}
+				""".formatted(rotatedRefresh)));
 		check(contract, covered, "GET", "/api/auth/me", authed(get("/api/auth/me"), fresh));
 		check(contract, covered, "PATCH", "/api/auth/me/convocatoria", authed(patch("/api/auth/me/convocatoria"), fresh)
 			.contentType(MediaType.APPLICATION_JSON)
