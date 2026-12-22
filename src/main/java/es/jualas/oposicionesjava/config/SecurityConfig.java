@@ -1,6 +1,7 @@
 package es.jualas.oposicionesjava.config;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
+import es.jualas.oposicionesjava.service.ApiTokenService;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
@@ -12,15 +13,16 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -37,8 +39,15 @@ public class SecurityConfig {
 	}
 
 	@Bean
-	JwtDecoder jwtDecoder(SecretKey jwtSecretKey) {
-		return NimbusJwtDecoder.withSecretKey(jwtSecretKey).macAlgorithm(MacAlgorithm.HS256).build();
+	JwtDecoder jwtDecoder(SecretKey jwtSecretKey, ApiTokenService apiTokenService) {
+		JwtDecoder delegate = NimbusJwtDecoder.withSecretKey(jwtSecretKey).macAlgorithm(MacAlgorithm.HS256).build();
+		return token -> {
+			if (ApiTokenService.isPersonalApiToken(token)) {
+				return apiTokenService.authenticate(token)
+					.orElseThrow(() -> new BadJwtException("Token inválido"));
+			}
+			return delegate.decode(token);
+		};
 	}
 
 	@Bean
@@ -83,9 +92,15 @@ public class SecurityConfig {
 					.requestMatchers(HttpMethod.GET, "/api/groups/*/syllabus-visible").authenticated()
 					.requestMatchers("/api/groups/**").hasRole("FORMADOR")
 					.requestMatchers(HttpMethod.GET, "/api/questions/practice").authenticated()
-					.requestMatchers("/api/questions", "/api/questions/").hasRole("FORMADOR")
+					.requestMatchers(HttpMethod.GET, "/api/questions", "/api/questions/")
+						.hasAnyRole("FORMADOR", "ADMINISTRADOR")
+					.requestMatchers(HttpMethod.PATCH, "/api/questions/*/review")
+						.hasAnyRole("FORMADOR", "ADMINISTRADOR")
+					.requestMatchers(HttpMethod.POST, "/api/questions", "/api/questions/").hasRole("FORMADOR")
 					.requestMatchers("/api/syllabi/**", "/api/syllabus-items/**").hasRole("FORMADOR")
 					.requestMatchers("/api/dashboard/**").hasRole("FORMADOR")
+					.requestMatchers("/api/auth/api-tokens", "/api/auth/api-tokens/**")
+						.hasAnyRole("ADMINISTRADOR", "FORMADOR")
 					.requestMatchers("/api/auth/me", "/api/auth/me/**").authenticated()
 					.anyRequest().authenticated();
 			})
@@ -99,3 +114,4 @@ public class SecurityConfig {
 		return http.build();
 	}
 }
+

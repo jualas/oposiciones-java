@@ -107,11 +107,18 @@ class OpenApiContractTests {
 			authed(get("/api/groups/" + groupId + "/members"), formador));
 
 		check(contract, covered, "GET", "/api/questions", authed(get("/api/questions"), formador));
-		check(contract, covered, "POST", "/api/questions", authed(post("/api/questions"), formador)
+		MvcResult createdQuestion = check(contract, covered, "POST", "/api/questions", authed(post("/api/questions"), formador)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("""
-				{"text":"Pregunta de contrato","options":["A","B"],"correct_index":1,"article_ref":"Art. 1","group_id":%d,"track_id":%d}
+				{"text":"Pregunta de contrato","options":["A","B"],"correct_index":1,"article_ref":"Art. 1","group_id":%d,"track_id":%d,"pending_review":true}
 				""".formatted(groupId, trackId)));
+		Integer createdQuestionId = JsonPath.read(createdQuestion.getResponse().getContentAsString(), "$.id");
+		check(contract, covered, "PATCH", "/api/questions/{question_id}/review",
+			authed(patch("/api/questions/" + createdQuestionId + "/review"), formador)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"pending_review":false}
+					"""));
 
 		MvcResult syllabus = check(contract, covered, "POST", "/api/groups/{group_id}/syllabi",
 			authed(post("/api/groups/" + groupId + "/syllabi"), formador)
@@ -206,6 +213,17 @@ class OpenApiContractTests {
 		check(contract, covered, "POST", "/api/admin/content-packages", authed(post("/api/admin/content-packages"), admin)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(packageBody));
+
+		MvcResult createdToken = check(contract, covered, "POST", "/api/auth/api-tokens",
+			authed(post("/api/auth/api-tokens"), admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"name":"Token contrato","expires_in_days":7}
+					"""));
+		Integer tokenId = JsonPath.read(createdToken.getResponse().getContentAsString(), "$.id");
+		check(contract, covered, "GET", "/api/auth/api-tokens", authed(get("/api/auth/api-tokens"), admin));
+		check(contract, covered, "DELETE", "/api/auth/api-tokens/{token_id}",
+			authed(delete("/api/auth/api-tokens/" + tokenId), admin));
 
 		assertEquals(contract.implementedOperations(), covered, "Faltan operaciones del contrato");
 		// El alta nueva queda cubierta por register; el id solo documenta que la respuesta trae usuario.

@@ -77,11 +77,13 @@ class AlembicBaselineTests {
 					postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
 					Statement statement = connection.createStatement()) {
 				assertThat(scalar(statement, "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1"))
-					.isEqualTo("4");
+					.isEqualTo("5");
 				assertThat(scalar(statement, "SELECT count(*) FROM users")).isEqualTo("1");
 				assertThat(scalar(statement, "SELECT count(*) FROM users WHERE email = 'formador@example.com'")).isEqualTo("0");
 				assertThat(scalar(statement, "SELECT count(*) FROM questions")).isEqualTo("1");
 				assertThat(scalar(statement, "SELECT count(*) FROM information_schema.tables WHERE table_name = 'content_packages'"))
+					.isEqualTo("1");
+				assertThat(scalar(statement, "SELECT count(*) FROM information_schema.tables WHERE table_name = 'api_tokens'"))
 					.isEqualTo("1");
 				assertThat(scalar(statement, """
 					SELECT count(*) FROM pg_enum e
