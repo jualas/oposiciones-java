@@ -477,6 +477,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/content-packages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Importar paquete de contenido */
+        post: operations["import_content_package_api_admin_content_packages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -715,7 +732,7 @@ export interface components {
          * QuestionSource
          * @enum {string}
          */
-        QuestionSource: "seed" | "generated" | "imported";
+        QuestionSource: "seed" | "generated" | "imported" | "official";
         /**
          * QuestionTake
          * @description Sin respuesta correcta para el cliente opositor.
@@ -963,6 +980,13 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        ContentPackageImportOut: {
+            package_id: string;
+            track_id: number;
+            already_imported: boolean;
+            questions_created: number;
+            syllabus_items: number;
         };
     };
     responses: never;
@@ -1990,6 +2014,69 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    import_content_package_api_admin_content_packages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description El paquete ya estaba importado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentPackageImportOut"];
+                };
+            };
+            /** @description Paquete importado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentPackageImportOut"];
+                };
+            };
+            /** @description No autenticado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Acceso denegado */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El mismo package_id llegó con otro contenido */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El paquete no cumple el esquema */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

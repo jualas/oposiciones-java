@@ -1,6 +1,8 @@
 package es.jualas.oposicionesjava.config;
 
 import es.jualas.oposicionesjava.service.AdminForbiddenException;
+import es.jualas.oposicionesjava.service.ContentPackageConflictException;
+import es.jualas.oposicionesjava.service.InvalidContentPackageException;
 import es.jualas.oposicionesjava.service.AlreadyMemberException;
 import es.jualas.oposicionesjava.service.ConvocatoriaNotOpositorException;
 import es.jualas.oposicionesjava.service.CorrectIndexOutOfRangeException;
@@ -68,8 +70,8 @@ public class ApiExceptionHandler {
 		return problem(HttpStatus.BAD_REQUEST, "Petición no válida", ex.getMessage());
 	}
 
-	@ExceptionHandler(InvalidScheduleException.class)
-	ProblemDetail invalidSchedule(InvalidScheduleException ex) {
+	@ExceptionHandler({InvalidScheduleException.class, InvalidContentPackageException.class})
+	ProblemDetail invalidSchedule(RuntimeException ex) {
 		return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Datos no válidos", ex.getMessage());
 	}
 
@@ -123,7 +125,8 @@ public class ApiExceptionHandler {
 		EmailAlreadyRegisteredException.class,
 		AlreadyMemberException.class,
 		SlugAlreadyExistsException.class,
-		EntitlementAlreadyGrantedException.class
+		EntitlementAlreadyGrantedException.class,
+		ContentPackageConflictException.class
 	})
 	ProblemDetail conflict(RuntimeException ex) {
 		return problem(HttpStatus.CONFLICT, "Conflicto", ex.getMessage());

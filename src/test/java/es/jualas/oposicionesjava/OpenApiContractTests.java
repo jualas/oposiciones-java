@@ -198,6 +198,11 @@ class OpenApiContractTests {
 					{"convocatoria_id":"demo-admin-2026"}
 					"""));
 
+		String packageBody = java.nio.file.Files.readString(Path.of("contracts/examples/paquete-contenido.ejemplo.json"));
+		check(contract, covered, "POST", "/api/admin/content-packages", authed(post("/api/admin/content-packages"), admin)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(packageBody));
+
 		assertEquals(contract.implementedOperations(), covered, "Faltan operaciones del contrato");
 		// El alta nueva queda cubierta por register; el id solo documenta que la respuesta trae usuario.
 		assertEquals(email, JsonPath.read(registered.getResponse().getContentAsString(), "$.email"));

@@ -11,6 +11,8 @@ public interface QuestionRepository extends JpaRepository<Question, Integer> {
 
 	List<Question> findByPendingReviewFalseAndTrack_Id(Integer trackId);
 
+	long countByPackageId(String packageId);
+
 	@Query("""
 		select q from Question q
 		left join fetch q.group

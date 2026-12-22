@@ -56,7 +56,7 @@ class SchemaMigrationTests {
 
 	@Test
 	void flywayAppliesFromScratchAndJpaValidatesAllEntities() {
-		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("2");
+		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("3");
 
 		Set<String> entityNames = entityManager.getMetamodel()
 			.getEntities()
@@ -74,7 +74,10 @@ class SchemaMigrationTests {
 			"Syllabus",
 			"SyllabusItem",
 			"SyllabusItemSchedule",
-			"UserConvocatoriaEvent");
+			"UserConvocatoriaEvent",
+			"ContentPackage",
+			"TrackSyllabus",
+			"TrackSyllabusItem");
 
 		assertThat(tracks.findBySlug("constitucion-tronco-comun")).isPresent();
 		assertThat(users.findByEmail("formador@example.com")).isPresent()

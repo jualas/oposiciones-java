@@ -4,7 +4,7 @@ Punto de entrada común para agentes de programación (Cursor, Claude Code, Code
 
 ## Producto
 
-Backend Spring Boot de una plataforma de estudio para oposiciones, con un contrato HTTP fijo (`contracts/openapi.json`) que consume el frontend React.
+Backend Spring Boot de una plataforma de estudio para oposiciones, con el contrato HTTP en `contracts/openapi.json` que consume el frontend React.
 
 El contenido de estudio entra solo como paquete JSON versionado. Este repositorio no lleva preguntas reales, ni generación con modelos, ni Dify, ni rutas del servidor.
 

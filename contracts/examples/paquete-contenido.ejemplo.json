@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0.0",
+  "package_id": "ejemplo-cuerpo-demo-2026",
+  "published_at": "2026-12-20T00:00:00Z",
+  "opposition": {
+    "id": "cuerpo-demo",
+    "slug": "cuerpo-demo",
+    "name": "Cuerpo de demostración",
+    "administration_level": "estatal",
+    "group": "C1",
+    "code": "0000"
+  },
+  "convocatoria": {
+    "id": "DEMO-LIBRE-2026",
+    "year": 2026,
+    "track": "libre",
+    "official_reference": "REF-EJEMPLO-2026"
+  },
+  "syllabus": {
+    "version": "2026.1",
+    "title": "Temario de demostración",
+    "items": [
+      {
+        "uid": "demo-tema-1",
+        "block": "I",
+        "number": 1,
+        "title": "Tema ficticio de organización administrativa",
+        "sort_order": 1
+      },
+      {
+        "uid": "demo-tema-2",
+        "block": "I",
+        "number": 2,
+        "title": "Tema ficticio de procedimiento",
+        "sort_order": 2
+      }
+    ]
+  },
+  "questions": [
+    {
+      "external_id": "demo-oficial-1",
+      "text": "En este ejemplo ficticio, ¿qué órgano aprueba el temario de demostración?",
+      "options": [
+        "El órgano convocante de ejemplo",
+        "Una academia",
+        "Un buscador",
+        "El tribunal de otro proceso"
+      ],
+      "correct_index": 0,
+      "origin": "official",
+      "review_status": "approved",
+      "syllabus_uid": "demo-tema-1",
+      "article_ref": null
+    },
+    {
+      "external_id": "demo-generada-1",
+      "text": "Pregunta ficticia generada para revisión. ¿Qué estado debe tener al publicarse?",
+      "options": [
+        "pending_review",
+        "approved",
+        "rejected",
+        "publicada sin revisión"
+      ],
+      "correct_index": 0,
+      "origin": "generated",
+      "review_status": "pending_review",
+      "syllabus_uid": "demo-tema-2",
+      "article_ref": null
+    }
+  ]
+}

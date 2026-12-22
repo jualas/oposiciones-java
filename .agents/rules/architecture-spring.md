@@ -20,7 +20,7 @@ Si esta rule y `docs/architecture/0001-arquitectura.md` discrepan, manda el ADR.
 
 ## Contrato y datos
 
-- Paths y esquemas salen de `contracts/openapi.json`. No inventar endpoints.
+- Paths y esquemas salen de `contracts/openapi.json`. El paquete de contenido se valida con `contracts/paquete-contenido.schema.json`.
 - Secretos en `.env`. Datos de demo con `@example.com`, nunca correos reales.
 
 ## Frontend

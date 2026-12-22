@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/oposiciones/paquete-contenido.schema.json",
+  "title": "Paquete de contenido de oposiciones",
+  "description": "Contrato versionado entre el pipeline privado y la app de estudio. El ejemplo oficial es ficticio.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "package_id",
+    "published_at",
+    "opposition",
+    "convocatoria",
+    "syllabus",
+    "questions"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "package_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,79}$"
+    },
+    "published_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "opposition": {
+      "$ref": "#/$defs/opposition"
+    },
+    "convocatoria": {
+      "$ref": "#/$defs/convocatoria"
+    },
+    "syllabus": {
+      "$ref": "#/$defs/syllabus"
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/question"
+      }
+    }
+  },
+  "$defs": {
+    "opposition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "slug", "name", "administration_level"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,119}$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "administration_level": {
+          "type": "string",
+          "enum": ["estatal", "autonomica", "local"]
+        },
+        "group": { "type": ["string", "null"], "maxLength": 8 },
+        "code": { "type": ["string", "null"], "maxLength": 16 }
+      }
+    },
+    "convocatoria": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "year", "track"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "year": { "type": "integer", "minimum": 2000, "maximum": 2100 },
+        "track": {
+          "type": "string",
+          "enum": ["libre", "promocion_interna", "estabilizacion"]
+        },
+        "official_reference": { "type": ["string", "null"], "maxLength": 80 }
+      }
+    },
+    "syllabus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "title", "items"],
+      "properties": {
+        "version": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/syllabus_item" }
+        }
+      }
+    },
+    "syllabus_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uid", "title", "sort_order"],
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "block": { "type": ["string", "null"], "maxLength": 16 },
+        "number": { "type": ["integer", "null"], "minimum": 1 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "sort_order": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "external_id",
+        "text",
+        "options",
+        "correct_index",
+        "origin",
+        "review_status"
+      ],
+      "properties": {
+        "external_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "text": { "type": "string", "minLength": 1 },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 6,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "correct_index": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Índice de la opción correcta. Debe ser menor que el número de opciones; el esquema no puede comparar esa longitud, así que el importador lo rechaza si queda fuera."
+        },
+        "origin": {
+          "type": "string",
+          "enum": ["official", "generated", "imported"]
+        },
+        "review_status": {
+          "type": "string",
+          "enum": ["pending_review", "approved", "rejected"],
+          "description": "Una pregunta generated se publica en pending_review. Solo approved entra en práctica."
+        },
+        "syllabus_uid": { "type": ["string", "null"], "maxLength": 80 },
+        "article_ref": { "type": ["string", "null"], "maxLength": 120 }
+      }
+    }
+  }
+}

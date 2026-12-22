@@ -1,6 +1,7 @@
 package es.jualas.oposicionesjava.controller;
 
 import es.jualas.oposicionesjava.dto.AdminTrainerStatsGroup;
+import es.jualas.oposicionesjava.dto.ContentPackageImportOut;
 import es.jualas.oposicionesjava.dto.EntitlementCreate;
 import es.jualas.oposicionesjava.dto.ExamTrackAdminCreate;
 import es.jualas.oposicionesjava.dto.ExamTrackOut;
@@ -10,10 +11,12 @@ import es.jualas.oposicionesjava.dto.TrainerTrackEntitlementOut;
 import es.jualas.oposicionesjava.dto.UserConvocatoriaPatch;
 import es.jualas.oposicionesjava.dto.UserOut;
 import es.jualas.oposicionesjava.service.AdminService;
+import es.jualas.oposicionesjava.service.ContentPackageImporter;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.annotation.Validated;
@@ -34,9 +37,20 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminController {
 
 	private final AdminService admin;
+	private final ContentPackageImporter packages;
 
-	public AdminController(AdminService admin) {
+	public AdminController(AdminService admin, ContentPackageImporter packages) {
 		this.admin = admin;
+		this.packages = packages;
+	}
+
+	@PostMapping("/content-packages")
+	public ResponseEntity<ContentPackageImportOut> importPackage(
+			@AuthenticationPrincipal Jwt jwt,
+			@RequestBody byte[] body) {
+		ContentPackageImportOut result = packages.importPackage(AuthenticatedUsers.uid(jwt), body);
+		HttpStatus status = result.alreadyImported() ? HttpStatus.OK : HttpStatus.CREATED;
+		return ResponseEntity.status(status).body(result);
 	}
 
 	@GetMapping("/entitlements")
