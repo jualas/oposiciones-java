@@ -46,9 +46,18 @@ function defaultNavFor(role: UserRole): NavKey {
   return NAV_BY_ROLE[role][0].key;
 }
 
+const SIDEBAR_STORAGE_KEY = "sidebar_open";
+
+function initialSidebarOpen(): boolean {
+  if (typeof window === "undefined") return true;
+  if (window.innerWidth <= 860) return false;
+  const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+  return saved === null ? true : saved === "true";
+}
+
 export default function App() {
   const [err, setErr] = useState<string | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(initialSidebarOpen);
   const [activeNav, setActiveNav] = useState<NavKey>("practica");
   const session = useSession(setErr);
 
@@ -56,9 +65,19 @@ export default function App() {
   useEffect(() => {
     if (!currentRole) return;
     setActiveNav(defaultNavFor(currentRole));
-    setSidebarOpen(false);
+    if (window.innerWidth <= 860) setSidebarOpen(false);
     setErr(null);
   }, [currentRole]);
+
+  const toggleSidebar = () => {
+    setSidebarOpen((open) => {
+      const next = !open;
+      if (window.innerWidth > 860) {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      }
+      return next;
+    });
+  };
 
   if (!session.me || !session.token) {
     return (
@@ -89,7 +108,7 @@ export default function App() {
   const selectNav = (key: NavKey) => {
     setErr(null);
     setActiveNav(key);
-    setSidebarOpen(false);
+    if (window.innerWidth <= 860) setSidebarOpen(false);
   };
 
   return (
@@ -97,7 +116,8 @@ export default function App() {
       <Topbar
         me={me}
         switchingRole={session.switchingRole}
-        onToggleSidebar={() => setSidebarOpen((open) => !open)}
+        sidebarOpen={sidebarOpen}
+        onToggleSidebar={toggleSidebar}
         onSwitchRole={(role) => void session.switchRole(role)}
         onLogout={session.logout}
       />
@@ -109,7 +129,12 @@ export default function App() {
             onClick={() => setSidebarOpen(false)}
           />
         )}
-        <aside className={sidebarOpen ? "app-sidebar app-sidebar-open" : "app-sidebar"}>
+        <aside
+          className={
+            sidebarOpen ? "app-sidebar app-sidebar-open" : "app-sidebar app-sidebar-collapsed"
+          }
+          aria-hidden={!sidebarOpen}
+        >
           <nav className="sidebar-nav" aria-label="Navegación principal">
             {navItems.map((item) => (
               <button

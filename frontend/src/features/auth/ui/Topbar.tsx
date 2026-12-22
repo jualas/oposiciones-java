@@ -4,12 +4,14 @@ import { roleLabel } from "../domain/roles";
 export function Topbar({
   me,
   switchingRole,
+  sidebarOpen,
   onToggleSidebar,
   onSwitchRole,
   onLogout,
 }: {
   me: User;
   switchingRole?: boolean;
+  sidebarOpen?: boolean;
   onToggleSidebar?: () => void;
   onSwitchRole?: (role: UserRole) => void;
   onLogout: () => void;
@@ -24,8 +26,10 @@ export function Topbar({
         {onToggleSidebar && (
           <button
             type="button"
-            className="btn-ghost btn-menu-mobile"
-            aria-label="Abrir o cerrar menú"
+            className="btn-ghost btn-menu-toggle"
+            aria-label={sidebarOpen ? "Ocultar menú lateral" : "Mostrar menú lateral"}
+            aria-expanded={sidebarOpen}
+            title={sidebarOpen ? "Ocultar menú lateral" : "Mostrar menú lateral"}
             onClick={onToggleSidebar}
           >
             ☰
