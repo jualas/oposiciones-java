@@ -287,12 +287,14 @@ class TrainerApiTests {
 	@Test
 	void trainerSummaryAggregatesOwnMembers() throws Exception {
 		String token = login("opositor@example.com", "DemoOpositor2024!");
-		MvcResult practice = mvc.perform(get("/api/questions/practice")
-				.param("limit", "1")
-				.header("Authorization", "Bearer " + token))
-			.andExpect(status().isOk())
-			.andReturn();
-		Integer questionId = JsonPath.read(practice.getResponse().getContentAsString(), "$[0].id");
+		Integer questionId = jdbc.queryForObject(
+			"""
+			SELECT id FROM questions
+			WHERE pending_review = false AND article_ref IS NOT NULL
+			ORDER BY id
+			LIMIT 1
+			""",
+			Integer.class);
 		Integer correct = jdbc.queryForObject(
 			"SELECT correct_index FROM questions WHERE id = ?", Integer.class, questionId);
 		int wrong = correct == 0 ? 1 : 0;

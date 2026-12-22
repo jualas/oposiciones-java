@@ -190,6 +190,10 @@ class OpenApiContractTests {
 			authed(delete("/api/admin/entitlements")
 				.param("trainer_id", trainerId.toString())
 				.param("track_id", adminTrackId.toString()), admin));
+		check(contract, covered, "GET", "/api/admin/cuerpos", authed(get("/api/admin/cuerpos"), admin));
+		String cuerpoId = firstPreparableCuerpoId();
+		check(contract, covered, "POST", "/api/admin/cuerpos/{cuerpo_id}/preparar",
+			authed(post("/api/admin/cuerpos/" + cuerpoId + "/preparar"), admin));
 		check(contract, covered, "GET", "/api/admin/trainer-stats", authed(get("/api/admin/trainer-stats"), admin));
 		check(contract, covered, "PATCH", "/api/admin/users/{user_id}/convocatoria",
 			authed(patch("/api/admin/users/" + opositorId + "/convocatoria"), admin)
@@ -234,5 +238,17 @@ class OpenApiContractTests {
 
 	private static MockHttpServletRequestBuilder authed(MockHttpServletRequestBuilder request, String token) {
 		return request.header("Authorization", "Bearer " + token);
+	}
+
+	private static String firstPreparableCuerpoId() throws Exception {
+		com.fasterxml.jackson.databind.JsonNode root = new com.fasterxml.jackson.databind.ObjectMapper()
+			.readTree(java.nio.file.Files.readString(Path.of("src/main/resources/catalog/cuerpos_catalogo.json")));
+		for (com.fasterxml.jackson.databind.JsonNode item : root.path("cuerpos")) {
+			boolean preparable = !item.has("preparable") || item.path("preparable").asBoolean(true);
+			if (preparable) {
+				return item.path("id").asText();
+			}
+		}
+		throw new AssertionError("El catálogo no tiene un cuerpo preparable");
 	}
 }

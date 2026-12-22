@@ -1,6 +1,9 @@
 package es.jualas.oposicionesjava.config;
 
 import es.jualas.oposicionesjava.service.AdminForbiddenException;
+import es.jualas.oposicionesjava.service.CatalogUnavailableException;
+import es.jualas.oposicionesjava.service.CuerpoNotFoundException;
+import es.jualas.oposicionesjava.service.CuerpoNotPreparableException;
 import es.jualas.oposicionesjava.service.ContentPackageConflictException;
 import es.jualas.oposicionesjava.service.InvalidContentPackageException;
 import es.jualas.oposicionesjava.service.AlreadyMemberException;
@@ -59,6 +62,16 @@ public class ApiExceptionHandler {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
 	}
 
+	@ExceptionHandler(CuerpoNotPreparableException.class)
+	ProblemDetail cuerpoNotPreparable(CuerpoNotPreparableException ex) {
+		return problem(HttpStatus.BAD_REQUEST, "Petición no válida", ex.getMessage());
+	}
+
+	@ExceptionHandler(CatalogUnavailableException.class)
+	ProblemDetail catalogUnavailable(CatalogUnavailableException ex) {
+		return problem(HttpStatus.SERVICE_UNAVAILABLE, "Catálogo no disponible", ex.getMessage());
+	}
+
 	@ExceptionHandler({
 		InvalidAttemptIndexException.class,
 		TrackNotAssignableException.class,
@@ -92,7 +105,8 @@ public class ApiExceptionHandler {
 		TrainerNotFoundException.class,
 		EntitlementNotFoundException.class,
 		UserMissingException.class,
-		TrackMissingException.class
+		TrackMissingException.class,
+		CuerpoNotFoundException.class
 	})
 	ProblemDetail notFound(RuntimeException ex) {
 		return problem(HttpStatus.NOT_FOUND, "No encontrado", ex.getMessage());

@@ -20,6 +20,7 @@ Si esta rule y `docs/architecture/0001-arquitectura.md` discrepan, manda el ADR.
 ## Contrato y datos
 
 - Paths y esquemas salen de `contracts/openapi.json`. El paquete de contenido se valida con `contracts/paquete-contenido.schema.json`.
+- Sobre un esquema Alembic ya creado, Flyway usa línea base 2 y no reejecuta la semilla. El catálogo de cuerpos se lee detrás de `CuerpoCatalog`.
 - Secretos en `.env`. Datos de demo con `@example.com`, nunca correos reales.
 
 ## Frontend

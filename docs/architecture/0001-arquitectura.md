@@ -110,3 +110,15 @@ El cliente no inventa rutas: `contractUrl` solo acepta paths de `contracts/opena
 `POST /api/admin/content-packages` solo lo usa un administrador. El cuerpo se valida contra el esquema 1.0.0. `correct_index` fuera de `options` rechaza el paquete. El mismo `package_id` con el mismo contenido no duplica itinerario, temario ni preguntas. Si el contenido cambia, la importación responde conflicto.
 
 La lógica está detrás de `ContentPackageImporter`. El tipo de oposición entra como fila de `exam_tracks`, no como lista fijada en el código. Una pregunta `generated` queda siempre en `pending_review`, aunque el paquete diga otra cosa, y no sale en práctica hasta que se apruebe. El repositorio solo guarda el esquema y el ejemplo ficticio.
+
+## Línea base sobre Alembic (2026-12-20)
+
+La base de estudio estaba en la revisión Alembic 006. Flyway no puede aplicar `V1` encima: las tablas ya existen y la semilla de demostración no debe entrar.
+
+Si el esquema no está vacío y no hay historial de Flyway, la línea base es la versión 2. Así no se ejecutan `V1` ni `V2`. Después corren `V3` y `V4`: tablas del paquete de contenido y valores del enum `questionsource` (`generated`, `official` y el valor heredado `dify_generated`). Una base vacía sigue aplicando `V1` a `V4`, incluida la semilla ficticia.
+
+Las claves de esa base siguen siendo `SERIAL`. Hibernate las trata como identidad al insertar. La línea base se probó primero sobre una copia restaurada y después se aplicó a la base de estudio.
+
+## Catálogo de cuerpos (2026-12-20)
+
+El administrador consulta el catálogo de cuerpos y puede abrir un itinerario en borrador. La lectura del fichero va detrás de `CuerpoCatalog`. El fichero es información pública de acceso, no un banco de preguntas. Solo el administrador ve `/api/admin/cuerpos` y `/api/admin/cuerpos/{cuerpo_id}/preparar`.

@@ -1,8 +1,25 @@
 import { api, contractUrl } from "../../../shared/api/client";
-import type { AdminTrainerStatsGroup, EntitlementRow, ExamTrack } from "../../../shared/api/types";
+import type {
+  AdminTrainerStatsGroup,
+  CuerpoCatalog,
+  CuerpoPreparar,
+  EntitlementRow,
+  ExamTrack,
+} from "../../../shared/api/types";
 
 export function loadExamTracks(token: string): Promise<ExamTrack[]> {
   return api<ExamTrack[]>(contractUrl("/api/exam-tracks"), { token });
+}
+
+export function loadCuerpos(token: string): Promise<CuerpoCatalog> {
+  return api<CuerpoCatalog>(contractUrl("/api/admin/cuerpos"), { token });
+}
+
+export function prepararCuerpo(token: string, cuerpoId: string): Promise<CuerpoPreparar> {
+  return api<CuerpoPreparar>(contractUrl("/api/admin/cuerpos/{cuerpo_id}/preparar", { cuerpo_id: cuerpoId }), {
+    method: "POST",
+    token,
+  });
 }
 
 export function loadTrainerStats(token: string): Promise<AdminTrainerStatsGroup[]> {

@@ -12,6 +12,8 @@
     "src/shared/api/errors.ts",
     "src/shared/api/errors.test.ts",
     "src/features/formador/domain/convocatoriaFilter.ts",
-    "src/features/formador/domain/convocatoriaFilter.test.ts"
+    "src/features/formador/domain/convocatoriaFilter.test.ts",
+    "src/features/administracion/domain/catalogFilter.ts",
+    "src/features/administracion/domain/catalogFilter.test.ts"
   ]
 }

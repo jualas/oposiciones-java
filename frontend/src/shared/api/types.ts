@@ -14,3 +14,6 @@ export type SyllabusItemOut = components["schemas"]["SyllabusItemOut"];
 export type SyllabusVisibleBlock = components["schemas"]["SyllabusVisibleBlock"];
 export type Token = components["schemas"]["Token"];
 export type AttemptOut = components["schemas"]["AttemptOut"];
+export type CuerpoCatalog = components["schemas"]["CuerpoCatalogOut"];
+export type CuerpoCatalogItem = components["schemas"]["CuerpoCatalogItem"];
+export type CuerpoPreparar = components["schemas"]["CuerpoPrepararOut"];
