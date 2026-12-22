@@ -115,9 +115,10 @@ bash scripts/check.sh
 
 La revisión de seguridad de esta entrega está en [`docs/appsec-f7.md`](docs/appsec-f7.md).
 
-## Arquitectura
+## Documentación y arquitectura
 
-Decisiones en [`docs/architecture/0001-arquitectura.md`](docs/architecture/0001-arquitectura.md).
+- Manual de uso ilustrado (ciclos de vida de Administrador, Formador y Opositor): [`docs/MANUAL_DE_USO.md`](docs/MANUAL_DE_USO.md).
+- Decisiones de arquitectura: [`docs/architecture/0001-arquitectura.md`](docs/architecture/0001-arquitectura.md).
 
 ## Licencia
 
