@@ -2,6 +2,8 @@ package es.jualas.oposicionesjava.controller;
 
 import es.jualas.oposicionesjava.dto.AdminTrainerStatsGroup;
 import es.jualas.oposicionesjava.dto.ContentPackageImportOut;
+import es.jualas.oposicionesjava.dto.CuerpoCatalogOut;
+import es.jualas.oposicionesjava.dto.CuerpoPrepararOut;
 import es.jualas.oposicionesjava.dto.EntitlementCreate;
 import es.jualas.oposicionesjava.dto.ExamTrackAdminCreate;
 import es.jualas.oposicionesjava.dto.ExamTrackOut;
@@ -12,6 +14,8 @@ import es.jualas.oposicionesjava.dto.UserConvocatoriaPatch;
 import es.jualas.oposicionesjava.dto.UserOut;
 import es.jualas.oposicionesjava.service.AdminService;
 import es.jualas.oposicionesjava.service.ContentPackageImporter;
+import es.jualas.oposicionesjava.service.CuerpoCatalogService;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -38,10 +42,28 @@ public class AdminController {
 
 	private final AdminService admin;
 	private final ContentPackageImporter packages;
+	private final CuerpoCatalogService cuerpos;
 
-	public AdminController(AdminService admin, ContentPackageImporter packages) {
+	public AdminController(AdminService admin, ContentPackageImporter packages, CuerpoCatalogService cuerpos) {
 		this.admin = admin;
 		this.packages = packages;
+		this.cuerpos = cuerpos;
+	}
+
+	@GetMapping("/cuerpos")
+	public CuerpoCatalogOut listCuerpos(
+			@AuthenticationPrincipal Jwt jwt,
+			@RequestParam(required = false) @Size(max = 120) String q,
+			@RequestParam(required = false) @Size(max = 40) String familia,
+			@RequestParam(required = false) @Size(max = 8) String grupo) {
+		return cuerpos.list(AuthenticatedUsers.uid(jwt), q, familia, grupo);
+	}
+
+	@PostMapping("/cuerpos/{cuerpoId}/preparar")
+	public CuerpoPrepararOut prepararCuerpo(
+			@AuthenticationPrincipal Jwt jwt,
+			@PathVariable String cuerpoId) {
+		return cuerpos.preparar(AuthenticatedUsers.uid(jwt), cuerpoId);
 	}
 
 	@PostMapping("/content-packages")

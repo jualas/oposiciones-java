@@ -13,6 +13,10 @@ spring:
       hibernate.type.preferred_enum_jdbc_type: NAMED_ENUM
   flyway:
     enabled: true
+    # Una base Alembic ya tiene tablas y no tiene historial Flyway.
+    # La línea base 2 salta el esquema inicial y la semilla de demostración.
+    baseline-on-migrate: true
+    baseline-version: 2
 
 server:
   error:

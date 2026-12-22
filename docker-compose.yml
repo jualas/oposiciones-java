@@ -1,5 +1,6 @@
 # Stack local: PostgreSQL + API Java + copia del frontend.
-# Puertos solo en 127.0.0.1. 8080 queda libre para otros servicios del equipo.
+# API, Postgres y 5174 solo en 127.0.0.1. 8080 queda libre para otros servicios.
+# 8587 es la URL de estudio en este equipo y en la red local.
 services:
   postgres:
     build:
@@ -26,9 +27,9 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DB_URL: jdbc:postgresql://postgres:5432/oposiciones
-      DB_USER: oposiciones
-      DB_PASSWORD: ${DB_PASSWORD:-cambia-esto}
+      DB_URL: ${BACKEND_DB_URL:-jdbc:postgresql://postgres:5432/oposiciones}
+      DB_USER: ${BACKEND_DB_USER:-oposiciones}
+      DB_PASSWORD: ${BACKEND_DB_PASSWORD:-${DB_PASSWORD:-cambia-esto}}
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
       JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-10080}
       OPENAPI_ENABLED: ${OPENAPI_ENABLED:-false}
@@ -45,6 +46,9 @@ services:
       timeout: 3s
       retries: 8
       start_period: 50s
+    networks:
+      - default
+      - production
 
   frontend:
     build: ./frontend
@@ -53,6 +57,8 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:5174:8080"
+      # Estudio en este equipo y en la red local. La API no se publica aquí.
+      - "8587:8080"
     read_only: true
     tmpfs:
       - /tmp
@@ -60,6 +66,11 @@ services:
       - /var/run
     security_opt:
       - no-new-privileges:true
+
+networks:
+  production:
+    name: oposiciones-net
+    external: true
 
 volumes:
   pgdata:

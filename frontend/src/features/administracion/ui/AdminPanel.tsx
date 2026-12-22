@@ -1,4 +1,5 @@
 import { useAdmin } from "../application/useAdmin";
+import { FAMILIA_LABEL, NIVEL_LABEL } from "../domain/catalogFilter";
 
 export function AdminPanel({
   token,
@@ -11,8 +12,14 @@ export function AdminPanel({
   return (
     <div className="card">
       <h2>Panel administración</h2>
-      <p className="muted">Gestión de itinerarios, activaciones y resumen global.</p>
+      <p className="muted">
+        Catálogo de cuerpos, itinerarios, activaciones y resumen global. Un cuerpo se puede añadir
+        aunque no se hayan convocado plazas el último año.
+      </p>
       <div className="actions">
+        <button type="button" onClick={() => void a.loadCatalog()}>
+          Cargar catálogo de cuerpos
+        </button>
         <button type="button" onClick={() => void a.loadTracks()}>
           Cargar itinerarios
         </button>
@@ -23,6 +30,155 @@ export function AdminPanel({
           Activaciones formadores
         </button>
       </div>
+      {a.catalog && (
+        <div className="stack-md catalog-panel">
+          <h3>Cuerpos y forma de acceso</h3>
+          <p className="muted">
+            {a.catalog.alcance} Consultado el {a.catalog.consultado}. {a.catalog.total} cuerpos en el
+            catálogo.
+          </p>
+          {a.catalog.fuera_de_este_catalogo.length > 0 && (
+            <p className="muted">Fuera de este catálogo: {a.catalog.fuera_de_este_catalogo.join("; ")}.</p>
+          )}
+          <div className="catalog-filters">
+            <label>
+              Buscar
+              <input
+                value={a.catalogQuery}
+                onChange={(e) => a.setCatalogQuery(e.target.value)}
+                placeholder="Nombre, código u órgano"
+              />
+            </label>
+            <label>
+              Familia
+              <select value={a.catalogFamilia} onChange={(e) => a.setCatalogFamilia(e.target.value)}>
+                <option value="">Todas</option>
+                {a.catalogFamilias.map((familia) => (
+                  <option key={familia} value={familia}>
+                    {FAMILIA_LABEL[familia] ?? familia}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Nivel
+              <select value={a.catalogNivel} onChange={(e) => a.setCatalogNivel(e.target.value)}>
+                <option value="">Todos</option>
+                {a.catalogNiveles.map((nivel) => (
+                  <option key={nivel} value={nivel}>
+                    {NIVEL_LABEL[nivel] ?? nivel}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Grupo
+              <select value={a.catalogGrupo} onChange={(e) => a.setCatalogGrupo(e.target.value)}>
+                <option value="">Todos</option>
+                {a.catalogGrupos.map((grupo) => (
+                  <option key={grupo} value={grupo}>
+                    {grupo}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p className="muted">{a.filteredCuerpos.length} cuerpos o categorías con este filtro.</p>
+          {a.filteredCuerpos.length === 0 && (
+            <p className="empty-state">Ningún cuerpo coincide con la búsqueda.</p>
+          )}
+          {a.filteredCuerpos.length > 0 && (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Cuerpo o categoría</th>
+                    <th>Grupo</th>
+                    <th>Familia</th>
+                    <th>Itinerario</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {a.filteredCuerpos.map((cuerpo) => (
+                    <tr
+                      key={cuerpo.id}
+                      className={a.selectedCuerpo?.id === cuerpo.id ? "catalog-row-active" : undefined}
+                    >
+                      <td>
+                        <button
+                          type="button"
+                          className="btn-link"
+                          onClick={() => a.setCatalogSelectedId(cuerpo.id)}
+                        >
+                          {cuerpo.nombre}
+                        </button>
+                        <div className="muted mono">
+                          {cuerpo.codigo ? `Código ${cuerpo.codigo}` : "Sin código en la OEP"}
+                        </div>
+                      </td>
+                      <td>{cuerpo.grupo ?? "—"}</td>
+                      <td>{FAMILIA_LABEL[cuerpo.familia] ?? cuerpo.familia}</td>
+                      <td>
+                        {cuerpo.track_id
+                          ? cuerpo.track_published
+                            ? "Publicado"
+                            : "Borrador"
+                          : "Sin añadir"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {a.selectedCuerpo && (
+            <div className="item-box catalog-detail">
+              <strong>{a.selectedCuerpo.nombre}</strong>
+              <p>
+                {FAMILIA_LABEL[a.selectedCuerpo.familia] ?? a.selectedCuerpo.familia}
+                {a.selectedCuerpo.grupo ? ` · Grupo ${a.selectedCuerpo.grupo}` : ""}
+                {a.selectedCuerpo.codigo ? ` · Código ${a.selectedCuerpo.codigo}` : ""}
+                {` · ${NIVEL_LABEL[a.selectedCuerpo.nivel] ?? a.selectedCuerpo.nivel}`}
+              </p>
+              <p>
+                <span className="muted">Órgano. </span>
+                {a.selectedCuerpo.organo}
+              </p>
+              <p>
+                <span className="muted">Titulación. </span>
+                {a.selectedCuerpo.titulacion}
+              </p>
+              <p>
+                <span className="muted">Acceso. </span>
+                {a.selectedCuerpo.acceso}
+              </p>
+              {a.selectedCuerpo.nota && <p>{a.selectedCuerpo.nota}</p>}
+              <p>
+                <a href={a.selectedCuerpo.enlace} target="_blank" rel="noreferrer">
+                  Fuente oficial
+                </a>
+              </p>
+              {a.selectedCuerpo.preparable ? (
+                <button
+                  type="button"
+                  disabled={a.catalogBusyId === a.selectedCuerpo.id || a.selectedCuerpo.track_id !== null}
+                  onClick={() => void a.addCuerpo(a.selectedCuerpo!.id)}
+                >
+                  {a.selectedCuerpo.track_id
+                    ? a.selectedCuerpo.track_published
+                      ? "Ya publicado como itinerario"
+                      : "Ya añadido en borrador"
+                    : "Añadir para preparar"}
+                </button>
+              ) : (
+                <p className="muted">
+                  Esta ficha agrupa varias subescalas. Añade la subescala concreta para prepararla.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       <h3>Nuevo itinerario</h3>
       <p>
         <input

@@ -494,6 +494,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/cuerpos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin List Cuerpos */
+        get: operations["admin_list_cuerpos_api_admin_cuerpos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/cuerpos/{cuerpo_id}/preparar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Preparar Cuerpo */
+        post: operations["admin_preparar_cuerpo_api_admin_cuerpos__cuerpo_id__preparar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -732,7 +766,7 @@ export interface components {
          * QuestionSource
          * @enum {string}
          */
-        QuestionSource: "seed" | "generated" | "imported" | "official";
+        QuestionSource: "seed" | "generated" | "imported" | "official" | "dify_generated";
         /**
          * QuestionTake
          * @description Sin respuesta correcta para el cliente opositor.
@@ -987,6 +1021,69 @@ export interface components {
             already_imported: boolean;
             questions_created: number;
             syllabus_items: number;
+        };
+        /** CuerpoCatalogItem */
+        CuerpoCatalogItem: {
+            /** Id */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Nombre */
+            nombre: string;
+            /** Familia */
+            familia: string;
+            /** Grupo */
+            grupo?: string | null;
+            /** Codigo */
+            codigo?: string | null;
+            /** Organo */
+            organo: string;
+            /** Sector */
+            sector: string;
+            /** Nivel */
+            nivel: string;
+            /** Titulacion */
+            titulacion: string;
+            /** Acceso */
+            acceso: string;
+            /** Enlace */
+            enlace: string;
+            /** Fuentes */
+            fuentes?: string[];
+            /** Nota */
+            nota?: string | null;
+            /**
+             * Preparable
+             * @default true
+             */
+            preparable: boolean;
+            /** Track Id */
+            track_id?: number | null;
+            /** Track Published */
+            track_published?: boolean | null;
+        };
+        /** CuerpoCatalogOut */
+        CuerpoCatalogOut: {
+            /** Consultado */
+            consultado: string;
+            /** Alcance */
+            alcance: string;
+            /** Fuera De Este Catalogo */
+            fuera_de_este_catalogo: string[];
+            /** Acceso Comun */
+            acceso_comun: {
+                [key: string]: unknown;
+            };
+            /** Total */
+            total: number;
+            /** Cuerpos */
+            cuerpos: components["schemas"]["CuerpoCatalogItem"][];
+        };
+        /** CuerpoPrepararOut */
+        CuerpoPrepararOut: {
+            /** Created */
+            created: boolean;
+            track: components["schemas"]["ExamTrackOut"];
         };
     };
     responses: never;
@@ -2077,6 +2174,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    admin_list_cuerpos_api_admin_cuerpos_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                familia?: string | null;
+                grupo?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuerpoCatalogOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_preparar_cuerpo_api_admin_cuerpos__cuerpo_id__preparar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cuerpo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CuerpoPrepararOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
