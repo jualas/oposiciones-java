@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": ".test-dist",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "noUnusedLocals": false
+  },
+  "include": [
+    "src/shared/api/errors.ts",
+    "src/shared/api/errors.test.ts",
+    "src/features/formador/domain/convocatoriaFilter.ts",
+    "src/features/formador/domain/convocatoriaFilter.test.ts"
+  ]
+}

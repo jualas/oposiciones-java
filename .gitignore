@@ -47,6 +47,7 @@ build/
 # Frontend copiado: dependencias y build locales
 frontend/node_modules/
 frontend/dist/
+frontend/.test-dist/
 
 # --- seguridad (secure-repo) ---
 .env

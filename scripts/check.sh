@@ -3,6 +3,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+echo "▶ frontend"
+(
+  cd frontend
+  npm ci
+  npm run check:api
+  npm run typecheck
+  npm run check:arch
+  npm test
+  npm run build
+)
+
 echo "▶ mvn verify"
 ./mvnw -B verify
 

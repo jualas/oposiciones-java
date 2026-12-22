@@ -55,7 +55,7 @@ scripts/check.sh
 ### Verificación
 
 - Test de arquitectura: `ArchitectureRulesTest` (ArchUnit).
-- `scripts/check.sh`: `mvn verify` (incluye ArchUnit y Testcontainers) + gitleaks. Lo ejecuta el CI.
+- `scripts/check.sh`: comprobación del frontend (contrato generado, tipos, regla de dependencias, tests y build) + `mvn verify` (incluye ArchUnit y Testcontainers) + gitleaks. Lo ejecuta el CI.
 
 Se comprobó una vez que el test de capas **falla** si un `controller` importa `repository`.
 
@@ -82,3 +82,25 @@ Es una **excepción consciente** al principio de que el dominio no dependa de la
 
 - Lo que hable con algo externo (por ejemplo, la importación de paquetes de contenido) va detrás de una interfaz en `service`, con su implementación aparte.
 - Si aparece lógica de negocio no trivial, va en métodos de dominio o servicios sin dependencias de Spring Web, y se prueba con tests unitarios sin base de datos.
+
+## Frontend (2026-12-20)
+
+El frontend React se organiza por funciones, nivel 2 de cliente:
+
+```
+frontend/src/
+  app/                 # cableado: qué panel muestra cada rol
+  features/<función>/
+    domain/            # reglas puras, sin React ni fetch
+    data/              # llamadas HTTP
+    application/       # hooks
+    ui/                # pantallas
+    index.ts           # lo único que importan app y las demás funciones
+  shared/api/          # cliente HTTP y tipos generados desde contracts/openapi.json
+```
+
+Funciones: `auth`, `practica`, `convocatoria`, `temario`, `formador`, `administracion`.
+
+**Regla:** `ui → application → data`. `ui` no importa `data`. `domain` no importa React, `fetch` ni las otras capas. Una función solo importa otra por su `index.ts`.
+
+El cliente no inventa rutas: `contractUrl` solo acepta paths de `contracts/openapi.json`, y `schema.d.ts` se regenera en `scripts/check.sh`. La regla la comprueba `frontend/scripts/check-architecture.mjs`. Se verificó una vez que falla si `domain` importa React.
