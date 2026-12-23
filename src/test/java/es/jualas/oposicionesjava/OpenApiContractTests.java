@@ -239,6 +239,25 @@ class OpenApiContractTests {
 		check(contract, covered, "POST", "/api/admin/content-packages", authed(post("/api/admin/content-packages"), admin)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(packageBody));
+		Integer packageTrackId = jdbc.queryForObject(
+			"SELECT track_id FROM content_packages WHERE package_id = ?",
+			Integer.class, JsonPath.<String>read(packageBody, "$.package_id"));
+		check(contract, covered, "GET", "/api/exam-tracks/{track_id}/topics",
+			authed(get("/api/exam-tracks/" + packageTrackId + "/topics"), admin));
+		check(contract, covered, "POST", "/api/admin/content-packages/{package_id}/topics",
+			authed(post("/api/admin/content-packages/" + JsonPath.<String>read(packageBody, "$.package_id") + "/topics"), admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"topics":{"demo-oficial-1":"demo-tema-1"}}
+					"""));
+		Integer packageQuestionId = jdbc.queryForObject(
+			"SELECT min(id) FROM questions WHERE track_id = ?", Integer.class, packageTrackId);
+		check(contract, covered, "PATCH", "/api/questions/{question_id}/topic",
+			authed(patch("/api/questions/" + packageQuestionId + "/topic"), admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"syllabus_uid":"demo-tema-1"}
+					"""));
 
 		MvcResult createdToken = check(contract, covered, "POST", "/api/auth/api-tokens",
 			authed(post("/api/auth/api-tokens"), admin)

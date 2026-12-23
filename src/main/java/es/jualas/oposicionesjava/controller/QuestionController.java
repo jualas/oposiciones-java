@@ -6,12 +6,14 @@ import es.jualas.oposicionesjava.dto.QuestionOut;
 import es.jualas.oposicionesjava.dto.QuestionPageOut;
 import es.jualas.oposicionesjava.dto.QuestionReviewPatch;
 import es.jualas.oposicionesjava.dto.QuestionTake;
+import es.jualas.oposicionesjava.dto.QuestionTopicPatch;
 import es.jualas.oposicionesjava.dto.ReviewStatus;
 import es.jualas.oposicionesjava.service.PracticeService;
 import es.jualas.oposicionesjava.service.QuestionBankService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -44,8 +46,9 @@ public class QuestionController {
 	public List<QuestionTake> practice(
 			@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(defaultValue = "5") @Min(1) @Max(50) int limit,
-			@RequestParam(name = "track_id", required = false) Integer trackId) {
-		return practice.practiceSet(AuthenticatedUsers.uid(jwt), limit, trackId);
+			@RequestParam(name = "track_id", required = false) Integer trackId,
+			@RequestParam(name = "syllabus_uid", required = false) @Size(min = 1, max = 80) String syllabusUid) {
+		return practice.practiceSet(AuthenticatedUsers.uid(jwt), limit, trackId, syllabusUid);
 	}
 
 	@GetMapping
@@ -80,5 +83,12 @@ public class QuestionController {
 			@Valid @RequestBody QuestionReviewPatch body) {
 		return bank.review(AuthenticatedUsers.uid(jwt), questionId, body);
 	}
-}
 
+	@PatchMapping("/{question_id}/topic")
+	public QuestionOut changeTopic(
+			@AuthenticationPrincipal Jwt jwt,
+			@PathVariable("question_id") Integer questionId,
+			@Valid @RequestBody QuestionTopicPatch body) {
+		return bank.changeTopic(AuthenticatedUsers.uid(jwt), questionId, body.syllabusUid());
+	}
+}

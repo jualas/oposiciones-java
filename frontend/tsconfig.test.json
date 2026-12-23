@@ -13,6 +13,8 @@
     "src/shared/questionOrigin.ts",
     "src/shared/topicText.test.ts",
     "src/shared/questionOrigin.test.ts",
+    "src/shared/topicLabel.ts",
+    "src/shared/topicLabel.test.ts",
     "src/shared/api/errors.ts",
     "src/shared/api/errors.test.ts",
     "src/features/formador/domain/convocatoriaFilter.ts",

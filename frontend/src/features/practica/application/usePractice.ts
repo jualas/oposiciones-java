@@ -1,12 +1,19 @@
 import { useEffect, useState } from "react";
 import { catchToMessage } from "../../../shared/api/errors";
-import type { AttemptOut, ExamTrack, Question } from "../../../shared/api/types";
-import { loadPracticeQuestions, loadPracticeTracks, submitAttempt } from "../data/practicaApi";
+import type { AttemptOut, ExamTrack, Question, TrackTopic } from "../../../shared/api/types";
+import {
+  loadPracticeQuestions,
+  loadPracticeTopics,
+  loadPracticeTracks,
+  submitAttempt,
+} from "../data/practicaApi";
 
 export function usePractice(token: string, setErr: (value: string | null) => void) {
   const [tracks, setTracks] = useState<ExamTrack[]>([]);
   const [tracksLoaded, setTracksLoaded] = useState(false);
   const [trackId, setTrackId] = useState("");
+  const [topics, setTopics] = useState<TrackTopic[]>([]);
+  const [topicUid, setTopicUid] = useState("");
   const [limit, setLimit] = useState(5);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [pick, setPick] = useState<Record<number, number>>({});
@@ -23,6 +30,24 @@ export function usePractice(token: string, setErr: (value: string | null) => voi
       .catch((e) => setErr(catchToMessage(e)));
   }, [token, setErr]);
 
+  // Al cambiar de oposición se empieza por todos sus temas. Solo se ofrecen los que tienen preguntas.
+  useEffect(() => {
+    setTopics([]);
+    setTopicUid("");
+    if (!trackId) return;
+    let current = true;
+    void loadPracticeTopics(token, Number(trackId))
+      .then((rows) => {
+        if (current) setTopics(rows.filter((row) => row.practice_questions > 0));
+      })
+      .catch((e) => {
+        if (current) setErr(catchToMessage(e));
+      });
+    return () => {
+      current = false;
+    };
+  }, [token, trackId, setErr]);
+
   const loadPractice = async () => {
     setErr(null);
     if (!trackId) {
@@ -31,7 +56,7 @@ export function usePractice(token: string, setErr: (value: string | null) => voi
     }
     setLoading(true);
     try {
-      const q = await loadPracticeQuestions(token, limit, Number(trackId));
+      const q = await loadPracticeQuestions(token, limit, Number(trackId), topicUid || undefined);
       setQuestions(q);
       setPick({});
       setAnswers({});
@@ -65,6 +90,9 @@ export function usePractice(token: string, setErr: (value: string | null) => voi
     tracksLoaded,
     trackId,
     setTrackId,
+    topics,
+    topicUid,
+    setTopicUid,
     limit,
     setLimit,
     questions,

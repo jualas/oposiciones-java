@@ -668,6 +668,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/questions/{question_id}/topic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change Question Topic */
+        patch: operations["change_topic_api_questions__question_id__topic_patch"];
+        trace?: never;
+    };
+    "/api/exam-tracks/{track_id}/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Track Topics
+         * @description Temas del temario vigente de una oposición visible para la persona.
+         */
+        get: operations["list_track_topics_api_exam_tracks__track_id__topics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/content-packages/{package_id}/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Assign Package Topics
+         * @description Pone tema a las preguntas de un paquete ya cargado. No cambia las que ya tienen tema.
+         */
+        post: operations["assign_package_topics_api_admin_content_packages__package_id__topics_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -901,6 +958,8 @@ export interface components {
             group_id: number | null;
             /** Track Id */
             track_id: number | null;
+            /** Syllabus Uid */
+            syllabus_uid: string | null;
             /** Syllabus Title */
             syllabus_title: string | null;
             /** Exam Label */
@@ -1362,6 +1421,42 @@ export interface components {
             /** Size */
             size: number;
         };
+        /** QuestionTopicPatch */
+        QuestionTopicPatch: {
+            /** Syllabus Uid */
+            syllabus_uid?: string | null;
+        };
+        /** TrackTopicOut */
+        TrackTopicOut: {
+            /** Uid */
+            uid: string;
+            /** Block */
+            block: string | null;
+            /** Number */
+            number: number | null;
+            /** Title */
+            title: string;
+            /** Practice Questions */
+            practice_questions: number;
+        };
+        /** PackageTopicsIn */
+        PackageTopicsIn: {
+            /** Topics */
+            topics: {
+                [key: string]: string;
+            };
+        };
+        /** PackageTopicsOut */
+        PackageTopicsOut: {
+            /** Package Id */
+            package_id: string;
+            /** Track Id */
+            track_id: number;
+            /** Updated */
+            updated: number;
+            /** Kept */
+            kept: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -1711,6 +1806,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 track_id?: number | null;
+                /** @description Tema del temario. Necesita track_id. */
+                syllabus_uid?: string | null;
             };
             header?: never;
             path?: never;
@@ -2768,6 +2865,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuestionPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_topic_api_questions__question_id__topic_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionTopicPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_track_topics_api_exam_tracks__track_id__topics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackTopicOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_package_topics_api_admin_content_packages__package_id__topics_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                package_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackageTopicsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackageTopicsOut"];
                 };
             };
             /** @description Validation Error */

@@ -1,5 +1,6 @@
 import type { QuestionSource, ReviewStatus } from "../../../shared/api/types";
 import { questionOrigin } from "../../../shared/questionOrigin";
+import { topicLabel } from "../../../shared/topicLabel";
 import { useQuestionReview } from "../application/useQuestionReview";
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -221,7 +222,44 @@ export function QuestionReviewPanel({
                   </div>
                 </div>
                 {q.review_note && <p className="review-note">{q.review_note}</p>}
-                {q.syllabus_title && <p className="muted review-topic">Tema: {q.syllabus_title}</p>}
+                {q.track_id !== null && (
+                  <div className="muted review-topic">
+                    {r.topicEditId === q.id ? (
+                      <>
+                        <label className="inline-filter">
+                          Tema
+                          <select
+                            value={q.syllabus_uid ?? ""}
+                            disabled={r.busyId === q.id}
+                            onChange={(e) => void r.changeTopic(q, e.target.value)}
+                          >
+                            <option value="">Sin tema</option>
+                            {(r.topicsByTrack[q.track_id] ?? []).map((t) => (
+                              <option key={t.uid} value={t.uid}>
+                                {topicLabel(t)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <button type="button" className="btn-ghost" onClick={r.closeTopicEdit}>
+                          Cancelar
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <span>{q.syllabus_title ? `Tema: ${q.syllabus_title}` : "Sin tema"}</span>
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          disabled={r.busyId === q.id}
+                          onClick={() => void r.editTopic(q)}
+                        >
+                          {q.syllabus_title ? "Cambiar tema" : "Poner tema"}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
                 <p className="review-stem">{q.text}</p>
                 <ol className="review-options">
                   {q.options.map((opt, idx) => (

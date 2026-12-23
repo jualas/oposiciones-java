@@ -5,6 +5,7 @@ import type {
   QuestionPageOut,
   QuestionSource,
   ReviewStatus,
+  TrackTopic,
 } from "../../../shared/api/types";
 
 export function listQuestions(
@@ -41,6 +42,23 @@ export function reviewQuestion(
       body: JSON.stringify({ pending_review: pendingReview, discarded }),
     },
   );
+}
+
+export function changeQuestionTopic(
+  token: string,
+  questionId: number,
+  syllabusUid: string | null,
+): Promise<QuestionOut> {
+  return api<QuestionOut>(
+    contractUrl("/api/questions/{question_id}/topic", { question_id: questionId }),
+    { method: "PATCH", token, body: JSON.stringify({ syllabus_uid: syllabusUid }) },
+  );
+}
+
+export function listTrackTopics(token: string, trackId: number): Promise<TrackTopic[]> {
+  return api<TrackTopic[]>(contractUrl("/api/exam-tracks/{track_id}/topics", { track_id: trackId }), {
+    token,
+  });
 }
 
 export function createDraftQuestion(

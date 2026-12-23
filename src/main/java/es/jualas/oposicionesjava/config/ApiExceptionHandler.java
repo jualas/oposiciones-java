@@ -1,28 +1,24 @@
 package es.jualas.oposicionesjava.config;
 
 import es.jualas.oposicionesjava.service.AdminForbiddenException;
+import es.jualas.oposicionesjava.service.AlreadyMemberException;
 import es.jualas.oposicionesjava.service.ApiTokenLimitExceededException;
 import es.jualas.oposicionesjava.service.ApiTokenManagementForbiddenException;
 import es.jualas.oposicionesjava.service.ApiTokenNotFoundException;
-import es.jualas.oposicionesjava.service.TooManyApiTokenRequestsException;
 import es.jualas.oposicionesjava.service.CatalogUnavailableException;
-import es.jualas.oposicionesjava.service.CuerpoNotFoundException;
-import es.jualas.oposicionesjava.service.CuerpoNotPreparableException;
 import es.jualas.oposicionesjava.service.ContentPackageConflictException;
-import es.jualas.oposicionesjava.service.InvalidContentPackageException;
-import es.jualas.oposicionesjava.service.AlreadyMemberException;
+import es.jualas.oposicionesjava.service.ContentPackageNotFoundException;
 import es.jualas.oposicionesjava.service.ConvocatoriaNotOpositorException;
 import es.jualas.oposicionesjava.service.CorrectIndexOutOfRangeException;
+import es.jualas.oposicionesjava.service.CuerpoNotFoundException;
+import es.jualas.oposicionesjava.service.CuerpoNotPreparableException;
 import es.jualas.oposicionesjava.service.EmailAlreadyRegisteredException;
 import es.jualas.oposicionesjava.service.EntitlementAlreadyGrantedException;
 import es.jualas.oposicionesjava.service.EntitlementNotFoundException;
 import es.jualas.oposicionesjava.service.GroupNotFoundException;
-import es.jualas.oposicionesjava.service.SlugAlreadyExistsException;
-import es.jualas.oposicionesjava.service.TrackRequiredException;
-import es.jualas.oposicionesjava.service.TrainerNotFoundException;
-import es.jualas.oposicionesjava.service.UserMissingException;
 import es.jualas.oposicionesjava.service.InactiveUserException;
 import es.jualas.oposicionesjava.service.InvalidAttemptIndexException;
+import es.jualas.oposicionesjava.service.InvalidContentPackageException;
 import es.jualas.oposicionesjava.service.InvalidCredentialsException;
 import es.jualas.oposicionesjava.service.InvalidScheduleException;
 import es.jualas.oposicionesjava.service.MemberNotOpositorException;
@@ -30,13 +26,19 @@ import es.jualas.oposicionesjava.service.NotGroupMemberException;
 import es.jualas.oposicionesjava.service.NotOpositorException;
 import es.jualas.oposicionesjava.service.QuestionNotFoundException;
 import es.jualas.oposicionesjava.service.RegistrationRoleNotAllowedException;
+import es.jualas.oposicionesjava.service.SlugAlreadyExistsException;
 import es.jualas.oposicionesjava.service.SyllabusAdminForbiddenException;
 import es.jualas.oposicionesjava.service.SyllabusItemNotFoundException;
 import es.jualas.oposicionesjava.service.SyllabusNotFoundException;
+import es.jualas.oposicionesjava.service.TooManyApiTokenRequestsException;
 import es.jualas.oposicionesjava.service.TooManyLoginAttemptsException;
+import es.jualas.oposicionesjava.service.TopicNotValidException;
 import es.jualas.oposicionesjava.service.TrackMissingException;
 import es.jualas.oposicionesjava.service.TrackNotAssignableException;
+import es.jualas.oposicionesjava.service.TrackRequiredException;
 import es.jualas.oposicionesjava.service.TrainerForbiddenException;
+import es.jualas.oposicionesjava.service.TrainerNotFoundException;
+import es.jualas.oposicionesjava.service.UserMissingException;
 import es.jualas.oposicionesjava.service.UserMustRegisterException;
 import es.jualas.oposicionesjava.service.UserNotValidException;
 import jakarta.validation.ConstraintViolationException;
@@ -88,7 +90,7 @@ public class ApiExceptionHandler {
 		return problem(HttpStatus.BAD_REQUEST, "Petición no válida", ex.getMessage());
 	}
 
-	@ExceptionHandler({InvalidScheduleException.class, InvalidContentPackageException.class, TrackRequiredException.class})
+	@ExceptionHandler({InvalidScheduleException.class, InvalidContentPackageException.class, TrackRequiredException.class, TopicNotValidException.class})
 	ProblemDetail invalidSchedule(RuntimeException ex) {
 		return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Datos no válidos", ex.getMessage());
 	}
@@ -112,6 +114,7 @@ public class ApiExceptionHandler {
 		UserMissingException.class,
 		TrackMissingException.class,
 		CuerpoNotFoundException.class,
+		ContentPackageNotFoundException.class,
 		ApiTokenNotFoundException.class
 	})
 	ProblemDetail notFound(RuntimeException ex) {

@@ -162,6 +162,11 @@ public class Question {
 		this.discarded = discarded;
 	}
 
+	/** {@code null} la deja sin tema. */
+	public void assignTopic(String syllabusUid) {
+		this.syllabusUid = syllabusUid;
+	}
+
 	public Question withContext(
 			String examLabel,
 			String sourceQuote,
