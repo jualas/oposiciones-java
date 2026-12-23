@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import es.jualas.oposicionesjava.domain.UserRole;
 import es.jualas.oposicionesjava.dto.QuestionReviewPatch;
+import es.jualas.oposicionesjava.dto.ReviewStatus;
 import es.jualas.oposicionesjava.dto.SyllabusVisibleBlock;
 import es.jualas.oposicionesjava.dto.SyllabusVisibleItemOut;
 import java.util.ArrayList;
@@ -94,26 +95,36 @@ public class McpToolService {
 			case "mis_grupos" -> groups.listMine(userId);
 			case "miembros_del_grupo" -> groups.listMembers(userId, requiredInt(args, "group_id"));
 			case "temario_del_grupo" -> trainerSyllabus.list(userId, requiredInt(args, "group_id"));
-			case "preguntas_pendientes" -> bank.list(userId, true, optionalInt(args, "track_id"));
+			case "preguntas_pendientes" -> pendingQuestions(userId, args);
 			case "revisar_pregunta" -> bank.review(
 				userId,
 				requiredInt(args, "question_id"),
-				new QuestionReviewPatch(requiredBoolean(args, "pending_review")));
+				new QuestionReviewPatch(requiredBoolean(args, "pending_review"), null));
 			default -> throw new McpUnknownToolException();
 		};
 	}
 
 	private Object callAdmin(Integer userId, String name, JsonNode args) {
 		return switch (name) {
-			case "preguntas_pendientes" -> bank.list(userId, true, optionalInt(args, "track_id"));
+			case "preguntas_pendientes" -> pendingQuestions(userId, args);
 			case "revisar_pregunta" -> bank.review(
 				userId,
 				requiredInt(args, "question_id"),
-				new QuestionReviewPatch(requiredBoolean(args, "pending_review")));
+				new QuestionReviewPatch(requiredBoolean(args, "pending_review"), null));
 			case "estadisticas_formadores" -> admin.trainerStats(userId);
 			case "activaciones" -> admin.listEntitlements(userId);
 			default -> throw new McpUnknownToolException();
 		};
+	}
+
+	/** Por páginas: la cola puede tener cientos de preguntas con su cita. */
+	private Object pendingQuestions(Integer userId, JsonNode args) {
+		Integer page = optionalInt(args, "pagina");
+		if (page != null && (page < 1 || page > 100_000)) {
+			throw new McpInvalidArgumentsException("pagina debe ser 1 o más");
+		}
+		return bank.reviewQueue(
+			userId, ReviewStatus.pending, optionalInt(args, "track_id"), null, page == null ? 0 : page - 1, 20);
 	}
 
 	private List<Map<String, Object>> openSyllabus(Integer userId, Integer groupId, Integer itemId, Integer part) {
@@ -190,7 +201,7 @@ public class McpToolService {
 			"Entrega preguntas de práctica de la aplicación, sin la respuesta correcta.",
 			Map.of(
 				"limit", prop("integer", "Número de preguntas, entre 1 y 10"),
-				"track_id", prop("integer", "Itinerario opcional"))));
+				"track_id", prop("integer", "Itinerario del grupo (track_id en mis_grupos). Hace falta si hay varias oposiciones"))));
 		tools.add(tool(
 			"mis_fallos",
 			"Historial de fallos del propio opositor, sin la opción correcta.",
@@ -212,7 +223,9 @@ public class McpToolService {
 		tools.add(tool(
 			"preguntas_pendientes",
 			"Lista preguntas pendientes de revisión dentro del alcance del formador.",
-			Map.of("track_id", prop("integer", "Itinerario opcional"))));
+			Map.of(
+				"track_id", prop("integer", "Itinerario opcional"),
+				"pagina", prop("integer", "Página de 20 preguntas, desde 1; total indica cuántas hay"))));
 		tools.add(tool(
 			"revisar_pregunta",
 			"Aprueba o devuelve a revisión una pregunta del alcance del formador.",
@@ -227,7 +240,9 @@ public class McpToolService {
 		tools.add(tool(
 			"preguntas_pendientes",
 			"Lista preguntas pendientes de revisión.",
-			Map.of("track_id", prop("integer", "Itinerario opcional"))));
+			Map.of(
+				"track_id", prop("integer", "Itinerario opcional"),
+				"pagina", prop("integer", "Página de 20 preguntas, desde 1; total indica cuántas hay"))));
 		tools.add(tool(
 			"revisar_pregunta",
 			"Aprueba o devuelve a revisión una pregunta.",

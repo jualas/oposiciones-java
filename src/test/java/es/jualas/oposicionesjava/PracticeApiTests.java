@@ -34,7 +34,7 @@ class PracticeApiTests {
 	@Test
 	void practiceDoesNotRevealCorrectIndex() throws Exception {
 		String token = login("opositor@example.com", "DemoOpositor2024!");
-		mvc.perform(get("/api/questions/practice").param("limit", "50").header("Authorization", "Bearer " + token))
+		mvc.perform(get("/api/questions/practice").param("track_id", demoTrack()).param("limit", "50").header("Authorization", "Bearer " + token))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[0].id").isNumber())
 			.andExpect(jsonPath("$[0].text").isString())
@@ -44,12 +44,39 @@ class PracticeApiTests {
 	}
 
 	@Test
+	void practiceWithoutTrackRefusesToMixOppositions() throws Exception {
+		jdbc.update("""
+			INSERT INTO exam_tracks (slug, title, administration_level, is_published, metadata, created_at)
+			VALUES ('otra-oposicion-mezcla', 'Otra oposición', 'local', true, '{}'::jsonb, NOW())
+			""");
+		jdbc.update("""
+			INSERT INTO questions (text, options, correct_index, source, exam_label, pending_review, track_id, created_at)
+			SELECT 'Pregunta de otra oposición', '["A","B"]'::jsonb, 0, 'official', 'Demo libre 2024', false, id, NOW()
+			FROM exam_tracks WHERE slug = 'otra-oposicion-mezcla'
+			""");
+		Integer other = jdbc.queryForObject(
+			"SELECT id FROM exam_tracks WHERE slug = 'otra-oposicion-mezcla'", Integer.class);
+		String token = login("opositor@example.com", "DemoOpositor2024!");
+
+		mvc.perform(get("/api/questions/practice").header("Authorization", "Bearer " + token))
+			.andExpect(status().isUnprocessableEntity())
+			.andExpect(jsonPath("$.detail").value("Elige una oposición para practicar"));
+		mvc.perform(get("/api/questions/practice")
+				.param("track_id", other.toString())
+				.header("Authorization", "Bearer " + token))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(1))
+			.andExpect(jsonPath("$[0].source").value("official"))
+			.andExpect(jsonPath("$[0].exam_label").value("Demo libre 2024"));
+	}
+
+	@Test
 	void practiceLimitIsValidated() throws Exception {
 		String token = login("opositor@example.com", "DemoOpositor2024!");
 		mvc.perform(get("/api/questions/practice").param("limit", "0").header("Authorization", "Bearer " + token))
 			.andExpect(status().isUnprocessableEntity())
 			.andExpect(jsonPath("$.detail").exists());
-		mvc.perform(get("/api/questions/practice").param("limit", "2").header("Authorization", "Bearer " + token))
+		mvc.perform(get("/api/questions/practice").param("track_id", demoTrack()).param("limit", "2").header("Authorization", "Bearer " + token))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.length()").value(2));
 	}
@@ -77,11 +104,12 @@ class PracticeApiTests {
 	@Test
 	void pendingReviewQuestionsStayOutOfPractice() throws Exception {
 		jdbc.update("""
-			INSERT INTO questions (text, options, correct_index, article_ref, source, pending_review, created_at)
-			VALUES ('Pregunta pendiente demo', '["A","B"]'::jsonb, 0, 'Art. 9', 'imported', true, NOW())
+			INSERT INTO questions (text, options, correct_index, article_ref, source, pending_review, track_id, created_at)
+			SELECT 'Pregunta pendiente demo', '["A","B"]'::jsonb, 0, 'Art. 9', 'imported', true, id, NOW()
+			FROM exam_tracks WHERE slug = 'constitucion-tronco-comun'
 			""");
 		String token = login("opositor@example.com", "DemoOpositor2024!");
-		mvc.perform(get("/api/questions/practice").param("limit", "50").header("Authorization", "Bearer " + token))
+		mvc.perform(get("/api/questions/practice").param("track_id", demoTrack()).param("limit", "50").header("Authorization", "Bearer " + token))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[*].text", not(hasItem("Pregunta pendiente demo"))));
 	}
@@ -97,7 +125,7 @@ class PracticeApiTests {
 					"""))
 			.andExpect(status().isOk());
 
-		MvcResult practice = mvc.perform(get("/api/questions/practice")
+		MvcResult practice = mvc.perform(get("/api/questions/practice").param("track_id", demoTrack())
 				.param("limit", "1")
 				.header("Authorization", "Bearer " + token))
 			.andExpect(status().isOk())
@@ -227,6 +255,12 @@ class PracticeApiTests {
 	@Test
 	void practiceRequiresAuthentication() throws Exception {
 		mvc.perform(get("/api/questions/practice")).andExpect(status().isUnauthorized());
+	}
+
+	/** La práctica no mezcla oposiciones: otros tests dejan más bancos aprobados en la misma base. */
+	private String demoTrack() {
+		return String.valueOf(jdbc.queryForObject(
+			"SELECT id FROM exam_tracks WHERE slug = 'constitucion-tronco-comun'", Integer.class));
 	}
 
 	private String login(String email, String password) throws Exception {

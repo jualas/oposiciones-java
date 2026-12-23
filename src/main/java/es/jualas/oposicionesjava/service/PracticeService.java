@@ -27,6 +27,9 @@ public class PracticeService {
 		List<Question> rows = trackId == null
 			? questions.findByPendingReviewFalse()
 			: questions.findByPendingReviewFalseAndTrack_Id(trackId);
+		if (trackId == null && mixesTracks(rows)) {
+			throw new TrackRequiredException();
+		}
 		List<Question> chosen;
 		if (rows.size() <= limit) {
 			chosen = rows;
@@ -37,5 +40,14 @@ public class PracticeService {
 			chosen = copy.subList(0, limit);
 		}
 		return chosen.stream().map(QuestionTake::from).toList();
+	}
+
+	private static boolean mixesTracks(List<Question> rows) {
+		return rows.stream()
+			.filter(question -> question.getTrack() != null)
+			.map(question -> question.getTrack().getId())
+			.distinct()
+			.limit(2)
+			.count() > 1;
 	}
 }

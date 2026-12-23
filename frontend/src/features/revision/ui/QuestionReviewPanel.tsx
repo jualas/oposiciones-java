@@ -1,6 +1,15 @@
+import type { QuestionSource, ReviewStatus } from "../../../shared/api/types";
+import { questionOrigin } from "../../../shared/questionOrigin";
 import { useQuestionReview } from "../application/useQuestionReview";
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
+
+const STATUS_TABS: { value: ReviewStatus; label: string }[] = [
+  { value: "pending", label: "Pendientes" },
+  { value: "approved", label: "Aprobadas" },
+  { value: "discarded", label: "Descartadas" },
+  { value: "all", label: "Todas" },
+];
 
 export function QuestionReviewPanel({
   token,
@@ -12,6 +21,10 @@ export function QuestionReviewPanel({
   setErr: (value: string | null) => void;
 }) {
   const r = useQuestionReview(token, setErr);
+  const goToPage = (page: number) => {
+    r.setPage(page);
+    window.scrollTo({ top: 0 });
+  };
   const trackNameById = new Map(r.tracks.map((t) => [t.id, t.title]));
 
   return (
@@ -20,8 +33,8 @@ export function QuestionReviewPanel({
         <div>
           <h2>{canCreate ? "Banco y revisión de preguntas" : "Bandeja de revisión de preguntas"}</h2>
           <p className="muted">
-            Las preguntas en estado <span className="mono">pending_review</span> no aparecen en
-            práctica hasta que se aprueban.
+            Las preguntas pendientes no aparecen en práctica hasta que se aprueban. Las descartadas
+            no aparecen nunca.
           </p>
         </div>
         <div className="actions">
@@ -109,27 +122,17 @@ export function QuestionReviewPanel({
       <div className="card">
         <div className="toolbar-filters">
           <div className="segmented" role="group" aria-label="Filtrar estado de revisión">
-            <button
-              type="button"
-              className={r.filter === "pending" ? "seg-btn seg-btn-active" : "seg-btn"}
-              onClick={() => r.setFilter("pending")}
-            >
-              Pendientes
-            </button>
-            <button
-              type="button"
-              className={r.filter === "approved" ? "seg-btn seg-btn-active" : "seg-btn"}
-              onClick={() => r.setFilter("approved")}
-            >
-              Aprobadas
-            </button>
-            <button
-              type="button"
-              className={r.filter === "all" ? "seg-btn seg-btn-active" : "seg-btn"}
-              onClick={() => r.setFilter("all")}
-            >
-              Todas
-            </button>
+            {STATUS_TABS.map((tab) => (
+              <button
+                key={tab.value}
+                type="button"
+                aria-pressed={r.filter === tab.value}
+                className={r.filter === tab.value ? "seg-btn seg-btn-active" : "seg-btn"}
+                onClick={() => r.setFilter(tab.value)}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
           <label className="inline-filter">
@@ -141,6 +144,17 @@ export function QuestionReviewPanel({
                   {t.title}
                 </option>
               ))}
+            </select>
+          </label>
+          <label className="inline-filter">
+            Procedencia
+            <select
+              value={r.sourceFilter}
+              onChange={(e) => r.setSourceFilter(e.target.value as QuestionSource | "")}
+            >
+              <option value="">Todas</option>
+              <option value="official">Examen oficial</option>
+              <option value="generated">Generadas con IA</option>
             </select>
           </label>
         </div>
@@ -158,25 +172,56 @@ export function QuestionReviewPanel({
                   <div className="actions">
                     <span className="mono muted">#{q.id}</span>
                     <span
-                      className={`badge ${q.pending_review ? "badge-warn" : "badge-success"}`}
+                      className={`badge ${q.discarded ? "badge-danger" : q.pending_review ? "badge-warn" : "badge-success"}`}
                     >
-                      {q.pending_review ? "Pendiente de revisión" : "Aprobada"}
+                      {q.discarded
+                        ? "Descartada"
+                        : q.pending_review
+                          ? "Pendiente de revisión"
+                          : "Aprobada"}
                     </span>
-                    <span className="badge badge-muted">{q.source}</span>
+                    <span className="badge badge-muted">
+                      {questionOrigin(q.source, q.exam_label) ?? q.source}
+                    </span>
                     {q.article_ref && <span className="mono muted">{q.article_ref}</span>}
                     {q.track_id && trackNameById.get(q.track_id) && (
                       <span className="muted">· {trackNameById.get(q.track_id)}</span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    className={q.pending_review ? "btn-primary" : "btn-ghost"}
-                    disabled={r.busyId === q.id}
-                    onClick={() => void r.toggleReview(q, !q.pending_review)}
-                  >
-                    {q.pending_review ? "Aprobar para práctica" : "Devolver a revisión"}
-                  </button>
+                  <div className="actions">
+                    {q.pending_review && !q.discarded ? (
+                      <>
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          disabled={r.busyId === q.id}
+                          onClick={() => void r.review(q, true, true)}
+                        >
+                          Descartar
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-primary"
+                          disabled={r.busyId === q.id}
+                          onClick={() => void r.review(q, false)}
+                        >
+                          Aprobar para práctica
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        disabled={r.busyId === q.id}
+                        onClick={() => void r.review(q, true)}
+                      >
+                        Devolver a revisión
+                      </button>
+                    )}
+                  </div>
                 </div>
+                {q.review_note && <p className="review-note">{q.review_note}</p>}
+                {q.syllabus_title && <p className="muted review-topic">Tema: {q.syllabus_title}</p>}
                 <p className="review-stem">{q.text}</p>
                 <ol className="review-options">
                   {q.options.map((opt, idx) => (
@@ -189,9 +234,44 @@ export function QuestionReviewPanel({
                     </li>
                   ))}
                 </ol>
+                {(q.source_quote || q.explanation || q.source_url) && (
+                  <div className="review-evidence">
+                    {q.explanation && <p>{q.explanation}</p>}
+                    {q.source_quote && <blockquote>{q.source_quote}</blockquote>}
+                    {q.source_url && (
+                      <a href={q.source_url} target="_blank" rel="noopener noreferrer">
+                        Abrir la fuente
+                      </a>
+                    )}
+                  </div>
+                )}
               </article>
             ))}
           </div>
+        )}
+
+        {r.total > 0 && (
+          <nav className="review-pager" aria-label="Páginas de preguntas">
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={r.loading || r.page === 0}
+              onClick={() => goToPage(r.page - 1)}
+            >
+              Anterior
+            </button>
+            <span className="muted">
+              Página {r.page + 1} de {r.pageCount} · {r.total} preguntas
+            </span>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={r.loading || r.page + 1 >= r.pageCount}
+              onClick={() => goToPage(r.page + 1)}
+            >
+              Siguiente
+            </button>
+          </nav>
         )}
       </div>
     </section>

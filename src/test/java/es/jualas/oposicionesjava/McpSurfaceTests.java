@@ -15,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -25,6 +26,9 @@ class McpSurfaceTests {
 
 	@Autowired
 	MockMvc mvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
 
 	@Test
 	void surfacesRequireMatchingPersonalTokenAndHideAnswerKeysFromOpositor() throws Exception {
@@ -87,8 +91,8 @@ class McpSurfaceTests {
 				.header("Authorization", "Bearer " + opositorToken)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("""
-					{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"preguntas_de_practica","arguments":{"limit":2}}}
-					"""))
+					{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"preguntas_de_practica","arguments":{"limit":2,"track_id":%d}}}
+					""".formatted(demoTrack())))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.result.isError").value(false))
 			.andReturn();
@@ -113,6 +117,21 @@ class McpSurfaceTests {
 					"""))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.result.tools[*].name", org.hamcrest.Matchers.hasItem("preguntas_pendientes")));
+
+		mvc.perform(post("/mcp/formador")
+				.header("Authorization", "Bearer " + trainerToken)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"preguntas_pendientes","arguments":{"pagina":1}}}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.result.isError").value(false))
+			.andExpect(content().string(containsString("total")));
+	}
+
+	private Integer demoTrack() {
+		return jdbc.queryForObject(
+			"SELECT id FROM exam_tracks WHERE slug = 'constitucion-tronco-comun'", Integer.class);
 	}
 
 	private String createToken(String jwt, String name) throws Exception {

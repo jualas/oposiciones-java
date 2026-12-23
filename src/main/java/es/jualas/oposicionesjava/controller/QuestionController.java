@@ -1,9 +1,12 @@
 package es.jualas.oposicionesjava.controller;
 
+import es.jualas.oposicionesjava.domain.QuestionSource;
 import es.jualas.oposicionesjava.dto.QuestionCreate;
 import es.jualas.oposicionesjava.dto.QuestionOut;
+import es.jualas.oposicionesjava.dto.QuestionPageOut;
 import es.jualas.oposicionesjava.dto.QuestionReviewPatch;
 import es.jualas.oposicionesjava.dto.QuestionTake;
+import es.jualas.oposicionesjava.dto.ReviewStatus;
 import es.jualas.oposicionesjava.service.PracticeService;
 import es.jualas.oposicionesjava.service.QuestionBankService;
 import jakarta.validation.Valid;
@@ -51,6 +54,17 @@ public class QuestionController {
 			@RequestParam(name = "pending_review", required = false) Boolean pendingReview,
 			@RequestParam(name = "track_id", required = false) Integer trackId) {
 		return bank.list(AuthenticatedUsers.uid(jwt), pendingReview, trackId);
+	}
+
+	@GetMapping("/review-queue")
+	public QuestionPageOut reviewQueue(
+			@AuthenticationPrincipal Jwt jwt,
+			@RequestParam(defaultValue = "pending") ReviewStatus status,
+			@RequestParam(name = "track_id", required = false) Integer trackId,
+			@RequestParam(required = false) QuestionSource source,
+			@RequestParam(defaultValue = "0") @Min(0) @Max(100_000) int page,
+			@RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
+		return bank.reviewQueue(AuthenticatedUsers.uid(jwt), status, trackId, source, page, size);
 	}
 
 	@PostMapping

@@ -107,7 +107,7 @@ El cliente no inventa rutas: `contractUrl` solo acepta paths de `contracts/opena
 
 ## Importación de paquetes (2026-12-20)
 
-`POST /api/admin/content-packages` solo lo usa un administrador. El cuerpo se valida contra el esquema 1.0.0. `correct_index` fuera de `options` rechaza el paquete. El mismo `package_id` con el mismo contenido no duplica itinerario, temario ni preguntas. Si el contenido cambia, la importación responde conflicto.
+`POST /api/admin/content-packages` solo lo usa un administrador. El cuerpo se valida contra el esquema 1.x (la 1.1.0 añade examen de procedencia, cita, explicación, fuente y aviso de revisión, todos opcionales). `correct_index` fuera de `options` rechaza el paquete. El mismo `package_id` con el mismo contenido no duplica itinerario, temario ni preguntas. Si el contenido cambia, la importación responde conflicto.
 
 La lógica está detrás de `ContentPackageImporter`. El tipo de oposición entra como fila de `exam_tracks`, no como lista fijada en el código. Una pregunta `generated` queda siempre en `pending_review`, aunque el paquete diga otra cosa, y no sale en práctica hasta que se apruebe. El repositorio solo guarda el esquema y el ejemplo ficticio.
 

@@ -1,31 +1,44 @@
 import { api, contractUrl } from "../../../shared/api/client";
-import type { ExamTrack, QuestionOut } from "../../../shared/api/types";
+import type {
+  ExamTrack,
+  QuestionOut,
+  QuestionPageOut,
+  QuestionSource,
+  ReviewStatus,
+} from "../../../shared/api/types";
 
 export function listQuestions(
   token: string,
-  filters: { pendingReview?: boolean; trackId?: number } = {},
-): Promise<QuestionOut[]> {
-  const query: Record<string, string | number | undefined> = {};
-  if (filters.pendingReview !== undefined) {
-    query.pending_review = filters.pendingReview ? "true" : "false";
-  }
-  if (filters.trackId !== undefined) {
-    query.track_id = filters.trackId;
-  }
-  return api<QuestionOut[]>(contractUrl("/api/questions", {}, query), { token });
+  filters: {
+    status: ReviewStatus;
+    trackId?: number;
+    source?: QuestionSource;
+    page: number;
+    size: number;
+  },
+): Promise<QuestionPageOut> {
+  const query = {
+    status: filters.status,
+    track_id: filters.trackId,
+    source: filters.source,
+    page: filters.page,
+    size: filters.size,
+  };
+  return api<QuestionPageOut>(contractUrl("/api/questions/review-queue", {}, query), { token });
 }
 
 export function reviewQuestion(
   token: string,
   questionId: number,
   pendingReview: boolean,
+  discarded = false,
 ): Promise<QuestionOut> {
   return api<QuestionOut>(
     contractUrl("/api/questions/{question_id}/review", { question_id: questionId }),
     {
       method: "PATCH",
       token,
-      body: JSON.stringify({ pending_review: pendingReview }),
+      body: JSON.stringify({ pending_review: pendingReview, discarded }),
     },
   );
 }

@@ -15,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -30,6 +31,9 @@ class AuthApiTests {
 
 	@Autowired
 	MockMvc mvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
 
 	@Autowired
 	JwtEncoder jwtEncoder;
@@ -292,7 +296,7 @@ class AuthApiTests {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.role").value("opositor"))
 			.andExpect(jsonPath("$.base_role").value("administrador"));
-		mvc.perform(get("/api/questions/practice").header("Authorization", "Bearer " + adminAsOpositor))
+		mvc.perform(get("/api/questions/practice").param("track_id", demoTrack()).header("Authorization", "Bearer " + adminAsOpositor))
 			.andExpect(status().isOk());
 		mvc.perform(get("/api/auth/me/convocatoria-history").header("Authorization", "Bearer " + adminAsOpositor))
 			.andExpect(status().isOk());
@@ -313,6 +317,12 @@ class AuthApiTests {
 		String backAdmin = JsonPath.read(backAdminRes.getResponse().getContentAsString(), "$.access_token");
 		mvc.perform(get("/api/admin/cuerpos").header("Authorization", "Bearer " + backAdmin))
 			.andExpect(status().isOk());
+	}
+
+	/** La práctica no mezcla oposiciones: otros tests dejan más bancos aprobados en la misma base. */
+	private String demoTrack() {
+		return String.valueOf(jdbc.queryForObject(
+			"SELECT id FROM exam_tracks WHERE slug = 'constitucion-tronco-comun'", Integer.class));
 	}
 
 	private String login(String email, String password) throws Exception {

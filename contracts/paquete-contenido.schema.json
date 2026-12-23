@@ -17,7 +17,8 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "1.0.0"
+      "enum": ["1.0.0", "1.1.0"],
+      "description": "1.1.0 añade a cada pregunta campos opcionales de contexto; un paquete 1.0.0 sigue siendo válido."
     },
     "package_id": {
       "type": "string",
@@ -136,7 +137,24 @@
           "description": "Una pregunta generated se publica en pending_review. Solo approved entra en práctica."
         },
         "syllabus_uid": { "type": ["string", "null"], "maxLength": 80 },
-        "article_ref": { "type": ["string", "null"], "maxLength": 120 }
+        "article_ref": { "type": ["string", "null"], "maxLength": 120 },
+        "exam_label": {
+          "type": ["string", "null"],
+          "maxLength": 120,
+          "description": "Examen del que procede una pregunta official, para mostrarlo en práctica."
+        },
+        "source_quote": {
+          "type": ["string", "null"],
+          "maxLength": 4000,
+          "description": "Cita literal que justifica la respuesta. Solo se muestra en la revisión."
+        },
+        "explanation": { "type": ["string", "null"], "maxLength": 4000 },
+        "source_url": { "type": ["string", "null"], "pattern": "^https://[^\\s]+$", "maxLength": 500 },
+        "review_note": {
+          "type": ["string", "null"],
+          "maxLength": 200,
+          "description": "Aviso para quien revisa. Una pregunta con aviso sale primero en la cola."
+        }
       }
     }
   }

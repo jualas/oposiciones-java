@@ -346,7 +346,7 @@ class TrainerApiTests {
 			.andExpect(status().isForbidden());
 		mvc.perform(get("/api/dashboard/trainer-summary").header("Authorization", "Bearer " + opositor))
 			.andExpect(status().isForbidden());
-		mvc.perform(get("/api/questions/practice").header("Authorization", "Bearer " + opositor))
+		mvc.perform(get("/api/questions/practice").param("track_id", demoTrack()).header("Authorization", "Bearer " + opositor))
 			.andExpect(status().isOk());
 
 		String admin = login("admin@example.com", "DemoAdmin2024!");
@@ -365,6 +365,12 @@ class TrainerApiTests {
 	void trainerRoutesRequireAuthentication() throws Exception {
 		mvc.perform(get("/api/groups")).andExpect(status().isUnauthorized());
 		mvc.perform(get("/api/dashboard/trainer-summary")).andExpect(status().isUnauthorized());
+	}
+
+	/** La práctica no mezcla oposiciones: otros tests dejan más bancos aprobados en la misma base. */
+	private String demoTrack() {
+		return String.valueOf(jdbc.queryForObject(
+			"SELECT id FROM exam_tracks WHERE slug = 'constitucion-tronco-comun'", Integer.class));
 	}
 
 	private String login(String email, String password) throws Exception {

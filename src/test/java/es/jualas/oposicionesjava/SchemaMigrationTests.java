@@ -56,7 +56,7 @@ class SchemaMigrationTests {
 
 	@Test
 	void flywayAppliesFromScratchAndJpaValidatesAllEntities() {
-		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("6");
+		assertThat(flyway.info().current().getVersion().toString()).isEqualTo("7");
 
 		Set<String> entityNames = entityManager.getMetamodel()
 			.getEntities()

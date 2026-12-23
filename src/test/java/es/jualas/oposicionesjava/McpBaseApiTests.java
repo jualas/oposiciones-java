@@ -59,7 +59,7 @@ class McpBaseApiTests {
 		Integer questionId = JsonPath.read(created.getResponse().getContentAsString(), "$.id");
 
 		// Mientras está en pending_review no entra en práctica
-		mvc.perform(get("/api/questions/practice").param("limit", "50").header("Authorization", "Bearer " + opositor))
+		mvc.perform(get("/api/questions/practice").param("track_id", demoTrack()).param("limit", "50").header("Authorization", "Bearer " + opositor))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[*].id", not(hasItem(questionId))));
 
@@ -123,6 +123,53 @@ class McpBaseApiTests {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.pending_review").value(true));
 
+		// Descartarla la saca de pendientes y de práctica, y nadie puede responderla
+		mvc.perform(patch("/api/questions/" + questionId + "/review")
+				.header("Authorization", "Bearer " + trainer)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"pending_review":false,"discarded":true}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.discarded").value(true))
+			.andExpect(jsonPath("$.pending_review").value(true));
+		mvc.perform(get("/api/questions/review-queue").param("size", "50").header("Authorization", "Bearer " + trainer))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.items[*].id", not(hasItem(questionId))));
+		mvc.perform(get("/api/questions/review-queue")
+				.param("status", "discarded")
+				.header("Authorization", "Bearer " + trainer))
+			.andExpect(jsonPath("$.items[*].id", hasItem(questionId)));
+		mvc.perform(get("/api/questions").param("pending_review", "true").header("Authorization", "Bearer " + trainer))
+			.andExpect(jsonPath("$[*].id", not(hasItem(questionId))));
+
+		// Devolverla a revisión la recupera
+		mvc.perform(patch("/api/questions/" + questionId + "/review")
+				.header("Authorization", "Bearer " + trainer)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"pending_review":true}
+					"""))
+			.andExpect(jsonPath("$.discarded").value(false));
+
+		// La cola paginada respeta el alcance y el tamaño
+		mvc.perform(get("/api/questions/review-queue").param("size", "50").header("Authorization", "Bearer " + trainer))
+			.andExpect(jsonPath("$.items[*].id", hasItem(questionId)));
+		mvc.perform(get("/api/questions/review-queue")
+				.param("status", "all")
+				.header("Authorization", "Bearer " + otherTrainer))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.total").value(0));
+		mvc.perform(get("/api/questions/review-queue").header("Authorization", "Bearer " + opositor))
+			.andExpect(status().isForbidden());
+		mvc.perform(get("/api/questions/review-queue")
+				.param("status", "all").param("size", "1")
+				.header("Authorization", "Bearer " + trainer))
+			.andExpect(jsonPath("$.items.length()").value(1))
+			.andExpect(jsonPath("$.total", org.hamcrest.Matchers.greaterThan(1)));
+		mvc.perform(get("/api/questions/review-queue").param("size", "51").header("Authorization", "Bearer " + trainer))
+			.andExpect(status().isUnprocessableEntity());
+
 		// Anti-IDOR en creación: otro formador sin entitlement no puede inyectar preguntas en un itinerario ajeno
 		mvc.perform(post("/api/questions")
 				.header("Authorization", "Bearer " + otherTrainer)
@@ -158,7 +205,7 @@ class McpBaseApiTests {
 		// El token de opositor solo vale en su superficie MCP: la API REST de intentos revela la clave
 		mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + opositorRawToken))
 			.andExpect(status().isForbidden());
-		mvc.perform(get("/api/questions/practice").header("Authorization", "Bearer " + opositorRawToken))
+		mvc.perform(get("/api/questions/practice").param("track_id", demoTrack()).header("Authorization", "Bearer " + opositorRawToken))
 			.andExpect(status().isForbidden());
 		mvc.perform(get("/api/attempts/mine").header("Authorization", "Bearer " + opositorRawToken))
 			.andExpect(status().isForbidden());
@@ -266,6 +313,12 @@ class McpBaseApiTests {
 		// Token inexistente con prefijo opo_pat_ -> 401
 		mvc.perform(get("/api/auth/me").header("Authorization", "Bearer opo_pat_tokeninexistentedeprueba1234567890"))
 			.andExpect(status().isUnauthorized());
+	}
+
+	/** La práctica no mezcla oposiciones: otros tests dejan más bancos aprobados en la misma base. */
+	private String demoTrack() {
+		return String.valueOf(jdbc.queryForObject(
+			"SELECT id FROM exam_tracks WHERE slug = 'constitucion-tronco-comun'", Integer.class));
 	}
 
 	private String login(String email, String password) throws Exception {

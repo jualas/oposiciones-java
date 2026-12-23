@@ -18,6 +18,7 @@ import es.jualas.oposicionesjava.service.EntitlementAlreadyGrantedException;
 import es.jualas.oposicionesjava.service.EntitlementNotFoundException;
 import es.jualas.oposicionesjava.service.GroupNotFoundException;
 import es.jualas.oposicionesjava.service.SlugAlreadyExistsException;
+import es.jualas.oposicionesjava.service.TrackRequiredException;
 import es.jualas.oposicionesjava.service.TrainerNotFoundException;
 import es.jualas.oposicionesjava.service.UserMissingException;
 import es.jualas.oposicionesjava.service.InactiveUserException;
@@ -87,7 +88,7 @@ public class ApiExceptionHandler {
 		return problem(HttpStatus.BAD_REQUEST, "Petición no válida", ex.getMessage());
 	}
 
-	@ExceptionHandler({InvalidScheduleException.class, InvalidContentPackageException.class})
+	@ExceptionHandler({InvalidScheduleException.class, InvalidContentPackageException.class, TrackRequiredException.class})
 	ProblemDetail invalidSchedule(RuntimeException ex) {
 		return problem(HttpStatus.UNPROCESSABLE_CONTENT, "Datos no válidos", ex.getMessage());
 	}

@@ -205,7 +205,13 @@ public class ContentPackageImportService implements ContentPackageImporter {
 				track,
 				packageId,
 				row.path("external_id").asText(),
-				textOrNull(row.get("syllabus_uid"))));
+				textOrNull(row.get("syllabus_uid")))
+				.withContext(
+					textOrNull(row.get("exam_label")),
+					textOrNull(row.get("source_quote")),
+					textOrNull(row.get("explanation")),
+					textOrNull(row.get("source_url")),
+					textOrNull(row.get("review_note"))));
 			created++;
 		}
 		return created;
