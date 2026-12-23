@@ -1,3 +1,4 @@
+import { questionOrigin } from "../../../shared/questionOrigin";
 import { usePractice } from "../application/usePractice";
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -31,9 +32,9 @@ export function PracticePanel({
         <div className="form-row">
           {p.tracks.length > 0 && (
             <label>
-              Itinerario
+              Oposición
               <select value={p.trackId} onChange={(e) => p.setTrackId(e.target.value)}>
-                <option value="">Todos los disponibles</option>
+                <option value="">Elige una oposición</option>
                 {p.tracks.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.title}
@@ -55,7 +56,7 @@ export function PracticePanel({
             <button
               type="button"
               className="btn-primary"
-              disabled={p.loading}
+              disabled={p.loading || !p.trackId}
               onClick={() => void p.loadPractice()}
             >
               {p.loading ? "Cargando..." : p.questions.length ? "Nueva tanda" : "Empezar práctica"}
@@ -67,19 +68,25 @@ export function PracticePanel({
       {p.questions.length === 0 && (
         <div className="card stack-md">
           <p className="empty-state">
-            Pulsa «Empezar práctica» para cargar una tanda de preguntas.
+            {p.tracksLoaded && p.tracks.length === 0
+              ? "Todavía no estás en ningún grupo con oposición. Pide a tu formador que te añada para practicar."
+              : p.trackId
+                ? "Pulsa «Empezar práctica» para cargar una tanda de preguntas."
+                : "Elige una oposición y pulsa «Empezar práctica»."}
           </p>
         </div>
       )}
 
       {p.questions.map((q, qIdx) => {
         const ans = p.answers[q.id];
+        const origin = questionOrigin(q.source, q.exam_label);
         return (
           <article key={q.id} className="card stack-md practice-question">
             <div className="practice-q-head">
               <span className="badge badge-muted">
                 Pregunta {qIdx + 1} de {p.questions.length}
               </span>
+              {origin && <span className="badge badge-muted">{origin}</span>}
               {q.article_ref && <span className="mono muted">{q.article_ref}</span>}
             </div>
             <p className="practice-stem">{q.text}</p>

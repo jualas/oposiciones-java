@@ -80,7 +80,7 @@ class OpenApiContractTests {
 		MvcResult me = check(contract, covered, "GET", "/api/auth/me", authed(get("/api/auth/me"), opositor));
 		Integer opositorId = JsonPath.read(me.getResponse().getContentAsString(), "$.id");
 		MvcResult practice = check(contract, covered, "GET", "/api/questions/practice",
-			authed(get("/api/questions/practice").param("limit", "3"), opositor));
+			authed(get("/api/questions/practice").param("track_id", demoTrack()).param("limit", "3"), opositor));
 		Integer questionId = JsonPath.read(practice.getResponse().getContentAsString(), "$[0].id");
 		check(contract, covered, "POST", "/api/attempts", authed(post("/api/attempts"), opositor)
 			.contentType(MediaType.APPLICATION_JSON)
@@ -125,6 +125,8 @@ class OpenApiContractTests {
 			authed(get("/api/groups/" + groupId + "/members"), formador));
 
 		check(contract, covered, "GET", "/api/questions", authed(get("/api/questions"), formador));
+		check(contract, covered, "GET", "/api/questions/review-queue",
+			authed(get("/api/questions/review-queue").param("status", "all"), formador));
 		MvcResult createdQuestion = check(contract, covered, "POST", "/api/questions", authed(post("/api/questions"), formador)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("""
@@ -255,6 +257,12 @@ class OpenApiContractTests {
 		if (newUserId == null) {
 			throw new AssertionError("El registro no devolvió id");
 		}
+	}
+
+	/** La práctica no mezcla oposiciones: otros tests dejan más bancos aprobados en la misma base. */
+	private String demoTrack() {
+		return String.valueOf(jdbc.queryForObject(
+			"SELECT id FROM exam_tracks WHERE slug = 'constitucion-tronco-comun'", Integer.class));
 	}
 
 	private String login(OpenApiContract contract, Set<String> covered, String email, String password) throws Exception {

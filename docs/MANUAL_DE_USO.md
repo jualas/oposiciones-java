@@ -50,7 +50,7 @@ En **Formadores** el administrador concede o revoca permisos (*entitlements*) se
 
 ### 2.4. Revisar la cola de preguntas (`pending_review`)
 
-Todas las preguntas importadas desde paquetes generados o creadas como borrador entran en estado `pending_review` y no aparecen a los opositores hasta ser validadas. Desde **Revisión de preguntas** el administrador puede filtrar por estado e itinerario, inspeccionar enunciado, referencia normativa y respuesta marcada, y **Aprobar para práctica** o **Devolver a revisión**.
+Todas las preguntas importadas desde paquetes generados o creadas como borrador entran en estado `pending_review` y no aparecen a los opositores hasta ser validadas. Desde **Revisión de preguntas** el administrador puede filtrar por estado, itinerario y procedencia (examen oficial o generada con IA), ver el tema, la respuesta marcada y la cita que la justifica, y **Aprobar para práctica**, **Descartar** o **Devolver a revisión**. Las que llevan un aviso salen primero. Una pregunta descartada nunca llega a práctica y se puede recuperar desde **Descartadas**.
 
 ![Bandeja de revisión de preguntas del administrador](images/manual/05-admin-revision.png)
 
@@ -116,7 +116,7 @@ La vista del opositor elimina cualquier ruido de gestión para centrarse en el e
 
 ### 4.1. Practicar tests
 
-En **Practicar test** se selecciona el itinerario y el número de preguntas de la tanda (3, 5, 10 o 20). Las preguntas se presentan en un formato centrado y cómodo de lectura; al pulsar **Comprobar respuesta** se resalta la opción correcta y se actualiza el contador de aciertos de la sesión.
+En **Practicar test** se elige una oposición (las de los grupos del opositor; no se mezclan bancos) y el número de preguntas de la tanda (3, 5, 10 o 20). Las preguntas se presentan en un formato centrado y cómodo de lectura; al pulsar **Comprobar respuesta** se resalta la opción correcta y se actualiza el contador de aciertos de la sesión.
 
 ![Práctica de tests del opositor](images/manual/13-opositor-practica.png)
 

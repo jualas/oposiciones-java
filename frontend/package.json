@@ -11,7 +11,7 @@
     "check:api": "openapi-typescript ../contracts/openapi.json -o /tmp/oposiciones-schema.d.ts && diff -u src/shared/api/schema.d.ts /tmp/oposiciones-schema.d.ts",
     "typecheck": "tsc --noEmit",
     "check:arch": "node scripts/check-architecture.mjs",
-    "test": "tsc -p tsconfig.test.json && node --test .test-dist/shared/topicText.test.js .test-dist/shared/api/errors.test.js .test-dist/features/formador/domain/convocatoriaFilter.test.js .test-dist/features/administracion/domain/catalogFilter.test.js"
+    "test": "tsc -p tsconfig.test.json && node --test .test-dist/shared/topicText.test.js .test-dist/shared/questionOrigin.test.js .test-dist/shared/api/errors.test.js .test-dist/features/formador/domain/convocatoriaFilter.test.js .test-dist/features/administracion/domain/catalogFilter.test.js"
   },
   "dependencies": {
     "react": "^19.0.0",

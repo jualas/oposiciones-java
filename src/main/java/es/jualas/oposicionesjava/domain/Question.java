@@ -64,6 +64,24 @@ public class Question {
 	@Column(name = "syllabus_uid", length = 80)
 	private String syllabusUid;
 
+	@Column(name = "exam_label", length = 120)
+	private String examLabel;
+
+	@Column(name = "source_quote", columnDefinition = "text")
+	private String sourceQuote;
+
+	@Column(columnDefinition = "text")
+	private String explanation;
+
+	@Column(name = "source_url", length = 500)
+	private String sourceUrl;
+
+	@Column(name = "review_note", length = 200)
+	private String reviewNote;
+
+	@Column(nullable = false)
+	private boolean discarded;
+
 	@Column(name = "created_at")
 	private LocalDateTime createdAt;
 
@@ -138,8 +156,48 @@ public class Question {
 		return pendingReview;
 	}
 
-	public void markPendingReview(boolean pendingReview) {
-		this.pendingReview = pendingReview;
+	/** Una pregunta descartada queda siempre pendiente, así nunca entra en práctica. */
+	public void review(boolean pendingReview, boolean discarded) {
+		this.pendingReview = pendingReview || discarded;
+		this.discarded = discarded;
+	}
+
+	public Question withContext(
+			String examLabel,
+			String sourceQuote,
+			String explanation,
+			String sourceUrl,
+			String reviewNote) {
+		this.examLabel = examLabel;
+		this.sourceQuote = sourceQuote;
+		this.explanation = explanation;
+		this.sourceUrl = sourceUrl;
+		this.reviewNote = reviewNote;
+		return this;
+	}
+
+	public String getExamLabel() {
+		return examLabel;
+	}
+
+	public String getSourceQuote() {
+		return sourceQuote;
+	}
+
+	public String getExplanation() {
+		return explanation;
+	}
+
+	public String getSourceUrl() {
+		return sourceUrl;
+	}
+
+	public String getReviewNote() {
+		return reviewNote;
+	}
+
+	public boolean isDiscarded() {
+		return discarded;
 	}
 
 	public Group getGroup() {

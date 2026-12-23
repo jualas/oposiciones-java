@@ -89,7 +89,11 @@ class ContentPackageImportTests {
 			.andReturn();
 		org.junit.jupiter.api.Assertions.assertTrue(listed.getResponse().getContentAsString().contains("Cuerpo de demostración"));
 
-		mvc.perform(get("/api/questions/practice").param("limit", "50").header("Authorization", "Bearer " + opositor))
+		Integer importedTrack = jdbc.queryForObject(
+			"SELECT id FROM exam_tracks WHERE slug = 'cuerpo-idempotente'", Integer.class);
+		mvc.perform(get("/api/questions/practice")
+				.param("limit", "50")
+				.param("track_id", importedTrack.toString()).header("Authorization", "Bearer " + opositor))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[*].text", not(hasItem(
 				"Pregunta ficticia generada para revisión. ¿Qué estado debe tener al publicarse?"))));
@@ -108,6 +112,54 @@ class ContentPackageImportTests {
 				.content(mapper.writeValueAsString(body)))
 			.andExpect(status().isUnprocessableEntity())
 			.andExpect(jsonPath("$.detail").value("correct_index fuera de options"));
+	}
+
+	@Test
+	void contextFieldsOfVersion11ReachTheReviewerButNotTheStudent() throws Exception {
+		String admin = login("admin@example.com", "DemoAdmin2024!");
+		ObjectNode body = (ObjectNode) mapper.readTree(example());
+		body.put("schema_version", "1.1.0");
+		body.put("package_id", "ejemplo-contexto-2026");
+		((ObjectNode) body.get("opposition")).put("slug", "cuerpo-contexto");
+		((ObjectNode) body.withArray("questions").get(0)).put("exam_label", "Demo libre 2024");
+		((ObjectNode) body.withArray("questions").get(1))
+			.put("source_quote", "Cita ficticia que justifica la respuesta")
+			.put("explanation", "Explicación ficticia")
+			.put("source_url", "https://example.com/fuente")
+			.put("review_note", "Revisar primero");
+		importPackage(admin, body).andExpect(status().isCreated());
+		Integer track = jdbc.queryForObject(
+			"SELECT id FROM exam_tracks WHERE slug = 'cuerpo-contexto'", Integer.class);
+
+		mvc.perform(get("/api/questions/review-queue")
+				.param("track_id", track.toString())
+				.header("Authorization", "Bearer " + admin))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.total").value(1))
+			.andExpect(jsonPath("$.items[0].source_quote").value("Cita ficticia que justifica la respuesta"))
+			.andExpect(jsonPath("$.items[0].explanation").value("Explicación ficticia"))
+			.andExpect(jsonPath("$.items[0].source_url").value("https://example.com/fuente"))
+			.andExpect(jsonPath("$.items[0].review_note").value("Revisar primero"))
+			.andExpect(jsonPath("$.items[0].syllabus_title").value("I.2 Tema ficticio de procedimiento"));
+
+		String opositor = login("opositor@example.com", "DemoOpositor2024!");
+		mvc.perform(get("/api/questions/practice")
+				.param("track_id", track.toString())
+				.header("Authorization", "Bearer " + opositor))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[0].exam_label").value("Demo libre 2024"))
+			.andExpect(jsonPath("$[0].source_quote").doesNotExist())
+			.andExpect(jsonPath("$[0].explanation").doesNotExist());
+	}
+
+	@Test
+	void rejectsSourceUrlThatIsNotHttps() throws Exception {
+		String admin = login("admin@example.com", "DemoAdmin2024!");
+		ObjectNode body = (ObjectNode) mapper.readTree(example());
+		body.put("schema_version", "1.1.0");
+		body.put("package_id", "ejemplo-url-2026");
+		((ObjectNode) body.withArray("questions").get(1)).put("source_url", "javascript:alert(1)");
+		importPackage(admin, body).andExpect(status().isUnprocessableEntity());
 	}
 
 	@Test
@@ -155,6 +207,14 @@ class ContentPackageImportTests {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(payload))
 			.andExpect(status().isForbidden());
+	}
+
+	private org.springframework.test.web.servlet.ResultActions importPackage(String token, ObjectNode body)
+			throws Exception {
+		return mvc.perform(post("/api/admin/content-packages")
+			.header("Authorization", "Bearer " + token)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(mapper.writeValueAsString(body)));
 	}
 
 	private String example() throws Exception {

@@ -651,6 +651,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/questions/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review Queue */
+        get: operations["review_queue_api_questions_review_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -884,6 +901,20 @@ export interface components {
             group_id: number | null;
             /** Track Id */
             track_id: number | null;
+            /** Syllabus Title */
+            syllabus_title: string | null;
+            /** Exam Label */
+            exam_label: string | null;
+            /** Source Quote */
+            source_quote: string | null;
+            /** Explanation */
+            explanation: string | null;
+            /** Source Url */
+            source_url: string | null;
+            /** Review Note */
+            review_note: string | null;
+            /** Discarded */
+            discarded: boolean;
         };
         /**
          * QuestionSource
@@ -903,6 +934,9 @@ export interface components {
             options: string[];
             /** Article Ref */
             article_ref: string | null;
+            source: components["schemas"]["QuestionSource"];
+            /** Exam Label */
+            exam_label: string | null;
         };
         /** SyllabusCreate */
         SyllabusCreate: {
@@ -1219,6 +1253,8 @@ export interface components {
         QuestionReviewPatch: {
             /** Pending Review */
             pending_review: boolean;
+            /** Discarded */
+            discarded?: boolean | null;
         };
         /** ApiTokenCreateRequest */
         ApiTokenCreateRequest: {
@@ -1309,6 +1345,22 @@ export interface components {
              * @enum {string}
              */
             auth_method: "bearer_token";
+        };
+        /**
+         * ReviewStatus
+         * @enum {string}
+         */
+        ReviewStatus: "pending" | "approved" | "discarded" | "all";
+        /** QuestionPageOut */
+        QuestionPageOut: {
+            /** Items */
+            items: components["schemas"]["QuestionOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Size */
+            size: number;
         };
     };
     responses: never;
@@ -2690,6 +2742,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["McpConnectionConfigOut"];
+                };
+            };
+        };
+    };
+    review_queue_api_questions_review_queue_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ReviewStatus"];
+                track_id?: number | null;
+                source?: components["schemas"]["QuestionSource"] | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionPageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
