@@ -21,6 +21,7 @@ export type CuerpoPreparar = components["schemas"]["CuerpoPrepararOut"];
 export type QuestionOut = components["schemas"]["QuestionOut"];
 export type QuestionPageOut = components["schemas"]["QuestionPageOut"];
 export type QuestionSource = components["schemas"]["QuestionSource"];
+export type TrackTopic = components["schemas"]["TrackTopicOut"];
 export type ReviewStatus = components["schemas"]["ReviewStatus"];
 export type ApiTokenOut = components["schemas"]["ApiTokenOut"];
 export type ApiTokenCreatedOut = components["schemas"]["ApiTokenCreatedOut"];

@@ -23,10 +23,25 @@ public class PracticeService {
 
 	@Transactional(readOnly = true)
 	public List<QuestionTake> practiceSet(Integer userId, int limit, Integer trackId) {
+		return practiceSet(userId, limit, trackId, null);
+	}
+
+	@Transactional(readOnly = true)
+	public List<QuestionTake> practiceSet(Integer userId, int limit, Integer trackId, String syllabusUid) {
 		ActiveUsers.require(users, userId);
-		List<Question> rows = trackId == null
-			? questions.findByPendingReviewFalse()
-			: questions.findByPendingReviewFalseAndTrack_Id(trackId);
+		if (trackId == null && syllabusUid != null) {
+			throw new TrackRequiredException();
+		}
+		List<Question> rows;
+		if (trackId == null) {
+			rows = questions.findByPendingReviewFalse();
+		}
+		else if (syllabusUid == null) {
+			rows = questions.findByPendingReviewFalseAndTrack_Id(trackId);
+		}
+		else {
+			rows = questions.findByPendingReviewFalseAndTrack_IdAndSyllabusUid(trackId, syllabusUid);
+		}
 		if (trackId == null && mixesTracks(rows)) {
 			throw new TrackRequiredException();
 		}

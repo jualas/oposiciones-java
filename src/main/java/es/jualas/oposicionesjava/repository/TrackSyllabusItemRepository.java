@@ -1,6 +1,7 @@
 package es.jualas.oposicionesjava.repository;
 
 import es.jualas.oposicionesjava.domain.TrackSyllabusItem;
+import es.jualas.oposicionesjava.dto.TrackTopicOut;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +25,24 @@ public interface TrackSyllabusItemRepository extends JpaRepository<TrackSyllabus
 	List<SyllabusTitle> findTitles(
 		@Param("trackIds") Collection<Integer> trackIds,
 		@Param("uids") Collection<String> uids);
+
+	/** Temas de la última versión del temario, con las preguntas ya aprobadas de cada uno. */
+	@Query("""
+		select new es.jualas.oposicionesjava.dto.TrackTopicOut(i.uid, i.block, i.number, i.title,
+			(select count(q) from Question q
+			where q.track.id = :trackId and q.syllabusUid = i.uid and q.pendingReview = false))
+		from TrackSyllabusItem i
+		where i.syllabus.id = (select max(s.id) from TrackSyllabus s where s.track.id = :trackId)
+		order by i.sortOrder, i.id
+		""")
+	List<TrackTopicOut> findCurrentTopics(@Param("trackId") Integer trackId);
+
+	@Query("""
+		select count(i) > 0 from TrackSyllabusItem i
+		where i.uid = :uid
+		and i.syllabus.id = (select max(s.id) from TrackSyllabus s where s.track.id = :trackId)
+		""")
+	boolean existsCurrentTopic(@Param("trackId") Integer trackId, @Param("uid") String uid);
 
 	interface SyllabusTitle {
 

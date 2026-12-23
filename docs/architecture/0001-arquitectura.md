@@ -111,6 +111,8 @@ El cliente no inventa rutas: `contractUrl` solo acepta paths de `contracts/opena
 
 La lógica está detrás de `ContentPackageImporter`. El tipo de oposición entra como fila de `exam_tracks`, no como lista fijada en el código. Una pregunta `generated` queda siempre en `pending_review`, aunque el paquete diga otra cosa, y no sale en práctica hasta que se apruebe. El repositorio solo guarda el esquema y el ejemplo ficticio.
 
+El tema de unas preguntas ya cargadas se añade con `POST /api/admin/content-packages/{package_id}/topics`, sin repetir el paquete. Solo rellena las que no tienen tema, para no pisar una corrección hecha al revisar (`PATCH /api/questions/{question_id}/topic`). Si un tema o una pregunta no existen, no cambia nada. La práctica acepta un tema (`syllabus_uid`) junto con la oposición.
+
 ## Línea base sobre Alembic (2026-12-20)
 
 La base de estudio estaba en la revisión Alembic 006. Flyway no puede aplicar `V1` encima: las tablas ya existen y la semilla de demostración no debe entrar.

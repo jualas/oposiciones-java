@@ -102,14 +102,7 @@ public class QuestionBankService {
 
 	@Transactional
 	public QuestionOut review(Integer userId, Integer questionId, QuestionReviewPatch body) {
-		User actor = requireReviewer(userId);
-		Question question = questions.findDetailedById(questionId).orElseThrow(QuestionNotFoundException::new);
-		if (actor.getRole() == UserRole.formador) {
-			Set<Integer> allowedTracks = entitlements.findTrackIdsByTrainerId(actor.getId());
-			if (!canAccess(actor, question, allowedTracks)) {
-				throw new QuestionNotFoundException();
-			}
-		}
+		Question question = requireReviewable(userId, questionId);
 		question.review(Boolean.TRUE.equals(body.pendingReview()), Boolean.TRUE.equals(body.discarded()));
 		return toOut(List.of(questions.save(question))).getFirst();
 	}
@@ -140,6 +133,28 @@ public class QuestionBankService {
 			group,
 			track));
 		return QuestionOut.from(saved, null);
+	}
+
+	@Transactional
+	public QuestionOut changeTopic(Integer userId, Integer questionId, String syllabusUid) {
+		Question question = requireReviewable(userId, questionId);
+		if (syllabusUid != null
+				&& (question.getTrack() == null
+					|| !syllabusItems.existsCurrentTopic(question.getTrack().getId(), syllabusUid))) {
+			throw new TopicNotValidException("Ese tema no está en el temario de la oposición");
+		}
+		question.assignTopic(syllabusUid);
+		return toOut(List.of(questions.save(question))).getFirst();
+	}
+
+	private Question requireReviewable(Integer userId, Integer questionId) {
+		User actor = requireReviewer(userId);
+		Question question = questions.findDetailedById(questionId).orElseThrow(QuestionNotFoundException::new);
+		if (actor.getRole() == UserRole.formador
+				&& !canAccess(actor, question, entitlements.findTrackIdsByTrainerId(actor.getId()))) {
+			throw new QuestionNotFoundException();
+		}
+		return question;
 	}
 
 	private List<QuestionOut> toOut(List<Question> rows) {

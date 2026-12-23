@@ -8,6 +8,8 @@ import es.jualas.oposicionesjava.dto.EntitlementCreate;
 import es.jualas.oposicionesjava.dto.ExamTrackAdminCreate;
 import es.jualas.oposicionesjava.dto.ExamTrackOut;
 import es.jualas.oposicionesjava.dto.ExamTrackUpdate;
+import es.jualas.oposicionesjava.dto.PackageTopicsIn;
+import es.jualas.oposicionesjava.dto.PackageTopicsOut;
 import es.jualas.oposicionesjava.dto.TrainerTrackEntitlementAdminOut;
 import es.jualas.oposicionesjava.dto.TrainerTrackEntitlementOut;
 import es.jualas.oposicionesjava.dto.UserConvocatoriaPatch;
@@ -15,6 +17,7 @@ import es.jualas.oposicionesjava.dto.UserOut;
 import es.jualas.oposicionesjava.service.AdminService;
 import es.jualas.oposicionesjava.service.ContentPackageImporter;
 import es.jualas.oposicionesjava.service.CuerpoCatalogService;
+import es.jualas.oposicionesjava.service.TrackTopicService;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -43,11 +46,17 @@ public class AdminController {
 	private final AdminService admin;
 	private final ContentPackageImporter packages;
 	private final CuerpoCatalogService cuerpos;
+	private final TrackTopicService topics;
 
-	public AdminController(AdminService admin, ContentPackageImporter packages, CuerpoCatalogService cuerpos) {
+	public AdminController(
+			AdminService admin,
+			ContentPackageImporter packages,
+			CuerpoCatalogService cuerpos,
+			TrackTopicService topics) {
 		this.admin = admin;
 		this.packages = packages;
 		this.cuerpos = cuerpos;
+		this.topics = topics;
 	}
 
 	@GetMapping("/cuerpos")
@@ -73,6 +82,14 @@ public class AdminController {
 		ContentPackageImportOut result = packages.importPackage(AuthenticatedUsers.uid(jwt), body);
 		HttpStatus status = result.alreadyImported() ? HttpStatus.OK : HttpStatus.CREATED;
 		return ResponseEntity.status(status).body(result);
+	}
+
+	@PostMapping("/content-packages/{package_id}/topics")
+	public PackageTopicsOut assignTopics(
+			@AuthenticationPrincipal Jwt jwt,
+			@PathVariable("package_id") String packageId,
+			@Valid @RequestBody PackageTopicsIn body) {
+		return topics.assign(AuthenticatedUsers.uid(jwt), packageId, body.topics());
 	}
 
 	@GetMapping("/entitlements")

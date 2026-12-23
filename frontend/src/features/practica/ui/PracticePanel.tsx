@@ -1,4 +1,5 @@
 import { questionOrigin } from "../../../shared/questionOrigin";
+import { topicLabel } from "../../../shared/topicLabel";
 import { usePractice } from "../application/usePractice";
 
 const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
@@ -38,6 +39,19 @@ export function PracticePanel({
                 {p.tracks.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {p.topics.length > 0 && (
+            <label>
+              Tema
+              <select value={p.topicUid} onChange={(e) => p.setTopicUid(e.target.value)}>
+                <option value="">Todos los temas</option>
+                {p.topics.map((t) => (
+                  <option key={t.uid} value={t.uid}>
+                    {topicLabel(t)} ({t.practice_questions})
                   </option>
                 ))}
               </select>

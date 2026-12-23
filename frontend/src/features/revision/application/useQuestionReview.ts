@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { catchToMessage } from "../../../shared/api/errors";
-import type { ExamTrack, QuestionOut, QuestionSource, ReviewStatus } from "../../../shared/api/types";
+import type {
+  ExamTrack,
+  QuestionOut,
+  QuestionSource,
+  ReviewStatus,
+  TrackTopic,
+} from "../../../shared/api/types";
 import {
+  changeQuestionTopic,
   createDraftQuestion,
   listQuestions,
   listReviewTracks,
+  listTrackTopics,
   reviewQuestion,
 } from "../data/reviewApi";
 
@@ -20,6 +28,8 @@ export function useQuestionReview(token: string, setErr: (value: string | null) 
   const [questions, setQuestions] = useState<QuestionOut[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [topicEditId, setTopicEditId] = useState<number | null>(null);
+  const [topicsByTrack, setTopicsByTrack] = useState<Record<number, TrackTopic[]>>({});
 
   // Formulario alta borrador (solo modo formador)
   const [showCreate, setShowCreate] = useState(false);
@@ -91,6 +101,36 @@ export function useQuestionReview(token: string, setErr: (value: string | null) 
     }
   };
 
+  /** Abre el selector de tema; los temas de cada itinerario se piden una sola vez. */
+  const editTopic = async (question: QuestionOut) => {
+    if (question.track_id === null) return;
+    const trackId = question.track_id;
+    setErr(null);
+    try {
+      if (!topicsByTrack[trackId]) {
+        const rows = await listTrackTopics(token, trackId);
+        setTopicsByTrack((prev) => ({ ...prev, [trackId]: rows }));
+      }
+      setTopicEditId(question.id);
+    } catch (e) {
+      setErr(catchToMessage(e));
+    }
+  };
+
+  const changeTopic = async (question: QuestionOut, syllabusUid: string) => {
+    setErr(null);
+    setBusyId(question.id);
+    try {
+      await changeQuestionTopic(token, question.id, syllabusUid || null);
+      setTopicEditId(null);
+      await load();
+    } catch (e) {
+      setErr(catchToMessage(e));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const setOptionAt = (idx: number, val: string) => {
     setDraftOptions((prev) => prev.map((item, i) => (i === idx ? val : item)));
   };
@@ -143,6 +183,11 @@ export function useQuestionReview(token: string, setErr: (value: string | null) 
     questions,
     loading,
     busyId,
+    topicEditId,
+    closeTopicEdit: () => setTopicEditId(null),
+    topicsByTrack,
+    editTopic,
+    changeTopic,
     showCreate,
     setShowCreate,
     draftText,

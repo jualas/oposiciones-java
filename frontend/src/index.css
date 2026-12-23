@@ -929,7 +929,19 @@ button:disabled {
 }
 
 .review-topic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0.6rem 0 0;
+}
+
+.review-topic > button {
+  flex-shrink: 0;
+}
+
+.review-topic select {
+  max-width: min(100%, 560px);
 }
 
 .review-evidence {

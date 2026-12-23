@@ -17,6 +17,10 @@ public interface QuestionRepository extends JpaRepository<Question, Integer> {
 
 	List<Question> findByPendingReviewFalseAndTrack_Id(Integer trackId);
 
+	List<Question> findByPendingReviewFalseAndTrack_IdAndSyllabusUid(Integer trackId, String syllabusUid);
+
+	List<Question> findByPackageId(String packageId);
+
 	long countByPackageId(String packageId);
 
 	@Query("""
