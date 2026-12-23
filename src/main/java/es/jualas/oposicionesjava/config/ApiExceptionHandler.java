@@ -1,6 +1,10 @@
 package es.jualas.oposicionesjava.config;
 
 import es.jualas.oposicionesjava.service.AdminForbiddenException;
+import es.jualas.oposicionesjava.service.ApiTokenLimitExceededException;
+import es.jualas.oposicionesjava.service.ApiTokenManagementForbiddenException;
+import es.jualas.oposicionesjava.service.ApiTokenNotFoundException;
+import es.jualas.oposicionesjava.service.TooManyApiTokenRequestsException;
 import es.jualas.oposicionesjava.service.CatalogUnavailableException;
 import es.jualas.oposicionesjava.service.CuerpoNotFoundException;
 import es.jualas.oposicionesjava.service.CuerpoNotPreparableException;
@@ -106,7 +110,8 @@ public class ApiExceptionHandler {
 		EntitlementNotFoundException.class,
 		UserMissingException.class,
 		TrackMissingException.class,
-		CuerpoNotFoundException.class
+		CuerpoNotFoundException.class,
+		ApiTokenNotFoundException.class
 	})
 	ProblemDetail notFound(RuntimeException ex) {
 		return problem(HttpStatus.NOT_FOUND, "No encontrado", ex.getMessage());
@@ -129,7 +134,8 @@ public class ApiExceptionHandler {
 		NotGroupMemberException.class,
 		SyllabusAdminForbiddenException.class,
 		TrainerForbiddenException.class,
-		AdminForbiddenException.class
+		AdminForbiddenException.class,
+		ApiTokenManagementForbiddenException.class
 	})
 	ProblemDetail forbidden(RuntimeException ex) {
 		return problem(HttpStatus.FORBIDDEN, "Acceso denegado", ex.getMessage());
@@ -140,7 +146,8 @@ public class ApiExceptionHandler {
 		AlreadyMemberException.class,
 		SlugAlreadyExistsException.class,
 		EntitlementAlreadyGrantedException.class,
-		ContentPackageConflictException.class
+		ContentPackageConflictException.class,
+		ApiTokenLimitExceededException.class
 	})
 	ProblemDetail conflict(RuntimeException ex) {
 		return problem(HttpStatus.CONFLICT, "Conflicto", ex.getMessage());
@@ -151,8 +158,8 @@ public class ApiExceptionHandler {
 		return problem(HttpStatus.CONFLICT, "Conflicto", "Email ya registrado");
 	}
 
-	@ExceptionHandler(TooManyLoginAttemptsException.class)
-	ProblemDetail tooMany(TooManyLoginAttemptsException ex) {
+	@ExceptionHandler({TooManyLoginAttemptsException.class, TooManyApiTokenRequestsException.class})
+	ProblemDetail tooMany(RuntimeException ex) {
 		return problem(HttpStatus.TOO_MANY_REQUESTS, "Límite de peticiones", ex.getMessage());
 	}
 

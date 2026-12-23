@@ -21,14 +21,27 @@ public class TokenService {
 		this.properties = properties;
 	}
 
+	public long accessTokenTtlSeconds() {
+		return properties.expirationMinutes() * 60;
+	}
+
 	public String createAccessToken(User user) {
+		return createAccessToken(user, user.getRole());
+	}
+
+	public String createAccessToken(User user, es.jualas.oposicionesjava.domain.UserRole activeRole) {
+		es.jualas.oposicionesjava.domain.UserRole effective = activeRole == null ? user.getRole() : activeRole;
+		if (effective != user.getRole() && user.getRole() != es.jualas.oposicionesjava.domain.UserRole.administrador) {
+			throw new AdminForbiddenException();
+		}
 		Instant now = Instant.now();
 		JwtClaimsSet claims = JwtClaimsSet.builder()
 			.subject(user.getEmail())
 			.claim("uid", user.getId())
-			.claim("role", user.getRole().name())
+			.claim("role", effective.name())
+			.claim("base_role", user.getRole().name())
 			.issuedAt(now)
-			.expiresAt(now.plusSeconds(properties.expirationMinutes() * 60))
+			.expiresAt(now.plusSeconds(accessTokenTtlSeconds()))
 			.build();
 		JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 		return encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

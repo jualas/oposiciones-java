@@ -15,6 +15,7 @@
 	<description>Backend Spring Boot de Oposiciones (mismo contrato que FastAPI)</description>
 	<properties>
 		<java.version>21</java.version>
+		<tomcat.version>11.0.29</tomcat.version>
 		<archunit.version>1.4.1</archunit.version>
 		<springdoc.version>3.1.1</springdoc.version>
 	</properties>

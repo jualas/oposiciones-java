@@ -48,8 +48,26 @@ class OpenApiContractTests {
 				""".formatted(email)));
 		Integer newUserId = JsonPath.read(registered.getResponse().getContentAsString(), "$.id");
 
-		String fresh = login(contract, covered, email, "DemoNueva2024!");
+		MvcResult freshLogin = check(contract, covered, "POST", "/api/auth/login", post("/api/auth/login")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"email":"%s","password":"DemoNueva2024!"}
+				""".formatted(email)));
+		String fresh = JsonPath.read(freshLogin.getResponse().getContentAsString(), "$.access_token");
+		String freshRefresh = JsonPath.read(freshLogin.getResponse().getContentAsString(), "$.refresh_token");
+		MvcResult refreshed = check(contract, covered, "POST", "/api/auth/refresh", post("/api/auth/refresh")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"refresh_token":"%s"}
+				""".formatted(freshRefresh)));
+		String rotatedRefresh = JsonPath.read(refreshed.getResponse().getContentAsString(), "$.refresh_token");
+		check(contract, covered, "POST", "/api/auth/logout", post("/api/auth/logout")
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+				{"refresh_token":"%s"}
+				""".formatted(rotatedRefresh)));
 		check(contract, covered, "GET", "/api/auth/me", authed(get("/api/auth/me"), fresh));
+		check(contract, covered, "GET", "/api/auth/mcp-config", authed(get("/api/auth/mcp-config"), fresh));
 		check(contract, covered, "PATCH", "/api/auth/me/convocatoria", authed(patch("/api/auth/me/convocatoria"), fresh)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("""
@@ -107,11 +125,18 @@ class OpenApiContractTests {
 			authed(get("/api/groups/" + groupId + "/members"), formador));
 
 		check(contract, covered, "GET", "/api/questions", authed(get("/api/questions"), formador));
-		check(contract, covered, "POST", "/api/questions", authed(post("/api/questions"), formador)
+		MvcResult createdQuestion = check(contract, covered, "POST", "/api/questions", authed(post("/api/questions"), formador)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("""
-				{"text":"Pregunta de contrato","options":["A","B"],"correct_index":1,"article_ref":"Art. 1","group_id":%d,"track_id":%d}
+				{"text":"Pregunta de contrato","options":["A","B"],"correct_index":1,"article_ref":"Art. 1","group_id":%d,"track_id":%d,"pending_review":true}
 				""".formatted(groupId, trackId)));
+		Integer createdQuestionId = JsonPath.read(createdQuestion.getResponse().getContentAsString(), "$.id");
+		check(contract, covered, "PATCH", "/api/questions/{question_id}/review",
+			authed(patch("/api/questions/" + createdQuestionId + "/review"), formador)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"pending_review":false}
+					"""));
 
 		MvcResult syllabus = check(contract, covered, "POST", "/api/groups/{group_id}/syllabi",
 			authed(post("/api/groups/" + groupId + "/syllabi"), formador)
@@ -166,6 +191,12 @@ class OpenApiContractTests {
 			authed(get("/api/dashboard/trainer-summary"), formador));
 
 		String admin = login(contract, covered, "admin@example.com", "DemoAdmin2024!");
+		check(contract, covered, "POST", "/api/auth/switch-role",
+			authed(post("/api/auth/switch-role"), admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"role":"formador"}
+					"""));
 		String slug = "contrato-" + UUID.randomUUID();
 		MvcResult createdTrack = check(contract, covered, "POST", "/api/admin/exam-tracks",
 			authed(post("/api/admin/exam-tracks"), admin)
@@ -206,6 +237,17 @@ class OpenApiContractTests {
 		check(contract, covered, "POST", "/api/admin/content-packages", authed(post("/api/admin/content-packages"), admin)
 			.contentType(MediaType.APPLICATION_JSON)
 			.content(packageBody));
+
+		MvcResult createdToken = check(contract, covered, "POST", "/api/auth/api-tokens",
+			authed(post("/api/auth/api-tokens"), admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"name":"Token contrato","expires_in_days":7}
+					"""));
+		Integer tokenId = JsonPath.read(createdToken.getResponse().getContentAsString(), "$.id");
+		check(contract, covered, "GET", "/api/auth/api-tokens", authed(get("/api/auth/api-tokens"), admin));
+		check(contract, covered, "DELETE", "/api/auth/api-tokens/{token_id}",
+			authed(delete("/api/auth/api-tokens/" + tokenId), admin));
 
 		assertEquals(contract.implementedOperations(), covered, "Faltan operaciones del contrato");
 		// El alta nueva queda cubierta por register; el id solo documenta que la respuesta trae usuario.

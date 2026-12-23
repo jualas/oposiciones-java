@@ -23,13 +23,23 @@ public class ExamTrackService {
 
 	@Transactional(readOnly = true)
 	public List<ExamTrackOut> list(Integer userId) {
+		return list(userId, null);
+	}
+
+	@Transactional(readOnly = true)
+	public List<ExamTrackOut> list(Integer userId, UserRole activeRole) {
 		User user = ActiveUsers.require(users, userId);
+		UserRole effective = (user.getRole() == UserRole.administrador && activeRole != null)
+			? activeRole
+			: user.getRole();
 		List<ExamTrack> rows;
-		if (user.getRole() == UserRole.administrador) {
+		if (effective == UserRole.administrador) {
 			rows = tracks.findAllByOrderByTitleAsc();
 		}
-		else if (user.getRole() == UserRole.formador) {
-			rows = tracks.findPublishedForTrainer(userId);
+		else if (effective == UserRole.formador) {
+			rows = user.getRole() == UserRole.administrador
+				? tracks.findByPublishedTrueOrderByTitleAsc()
+				: tracks.findPublishedForTrainer(userId);
 		}
 		else {
 			rows = tracks.findForMember(userId);

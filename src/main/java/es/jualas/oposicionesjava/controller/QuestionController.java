@@ -2,6 +2,7 @@ package es.jualas.oposicionesjava.controller;
 
 import es.jualas.oposicionesjava.dto.QuestionCreate;
 import es.jualas.oposicionesjava.dto.QuestionOut;
+import es.jualas.oposicionesjava.dto.QuestionReviewPatch;
 import es.jualas.oposicionesjava.dto.QuestionTake;
 import es.jualas.oposicionesjava.service.PracticeService;
 import es.jualas.oposicionesjava.service.QuestionBankService;
@@ -14,6 +15,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -43,8 +46,11 @@ public class QuestionController {
 	}
 
 	@GetMapping
-	public List<QuestionOut> list(@AuthenticationPrincipal Jwt jwt) {
-		return bank.list(AuthenticatedUsers.uid(jwt));
+	public List<QuestionOut> list(
+			@AuthenticationPrincipal Jwt jwt,
+			@RequestParam(name = "pending_review", required = false) Boolean pendingReview,
+			@RequestParam(name = "track_id", required = false) Integer trackId) {
+		return bank.list(AuthenticatedUsers.uid(jwt), pendingReview, trackId);
 	}
 
 	@PostMapping
@@ -52,4 +58,13 @@ public class QuestionController {
 	public QuestionOut create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody QuestionCreate body) {
 		return bank.create(AuthenticatedUsers.uid(jwt), body);
 	}
+
+	@PatchMapping("/{question_id}/review")
+	public QuestionOut review(
+			@AuthenticationPrincipal Jwt jwt,
+			@PathVariable("question_id") Integer questionId,
+			@Valid @RequestBody QuestionReviewPatch body) {
+		return bank.review(AuthenticatedUsers.uid(jwt), questionId, body);
+	}
 }
+

@@ -1,6 +1,7 @@
 import type { components } from "./schema";
 
 export type User = components["schemas"]["UserOut"];
+export type UserRole = components["schemas"]["UserRole"];
 export type Question = components["schemas"]["QuestionTake"];
 export type TrainerGroup = components["schemas"]["TrainerStatsGroup"];
 export type ExamTrack = components["schemas"]["ExamTrackOut"];
@@ -17,3 +18,8 @@ export type AttemptOut = components["schemas"]["AttemptOut"];
 export type CuerpoCatalog = components["schemas"]["CuerpoCatalogOut"];
 export type CuerpoCatalogItem = components["schemas"]["CuerpoCatalogItem"];
 export type CuerpoPreparar = components["schemas"]["CuerpoPrepararOut"];
+export type QuestionOut = components["schemas"]["QuestionOut"];
+export type ApiTokenOut = components["schemas"]["ApiTokenOut"];
+export type ApiTokenCreatedOut = components["schemas"]["ApiTokenCreatedOut"];
+export type McpConnectionConfig = components["schemas"]["McpConnectionConfigOut"];
+export type MembershipOut = components["schemas"]["MembershipOut"];

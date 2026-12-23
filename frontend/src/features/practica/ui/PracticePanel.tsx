@@ -1,5 +1,7 @@
 import { usePractice } from "../application/usePractice";
 
+const OPTION_LETTERS = ["A", "B", "C", "D", "E", "F"];
+
 export function PracticePanel({
   token,
   setErr,
@@ -7,37 +9,129 @@ export function PracticePanel({
   token: string;
   setErr: (value: string | null) => void;
 }) {
-  const { questions, pick, setPick, result, loadPractice, submitOne } = usePractice(token, setErr);
+  const p = usePractice(token, setErr);
+
   return (
-    <div className="card">
-      <h2>Práctica (Constitución)</h2>
-      <p className="muted">Resuelve preguntas y valida tu progreso por intento.</p>
-      <button type="button" className="btn-primary" onClick={() => void loadPractice()}>
-        Cargar 3 preguntas
-      </button>
-      {questions.length === 0 && (
-        <p className="empty-state">Aún no hay preguntas cargadas en esta sesión.</p>
-      )}
-      {questions.map((q) => (
-        <div key={q.id} className="stack-md">
-          <p>{q.text}</p>
-          {q.options.map((o, i) => (
-            <label key={i} className="option-row">
-              <input
-                type="radio"
-                name={`q-${q.id}`}
-                checked={pick[q.id] === i}
-                onChange={() => setPick({ ...pick, [q.id]: i })}
-              />
-              {o}
-            </label>
-          ))}
-          <button type="button" onClick={() => void submitOne(q)}>
-            Enviar respuesta
-          </button>
+    <section className="workspace-section practice-stage">
+      <div className="section-header">
+        <div>
+          <h2>Practicar test</h2>
+          <p className="muted">
+            Resuelve preguntas del banco validado y comprueba tu acierto al instante.
+          </p>
         </div>
-      ))}
-      {result && <p className="result-box">{result}</p>}
-    </div>
+        {p.answeredCount > 0 && (
+          <span className="badge badge-success">
+            Aciertos: {p.correctCount} / {p.answeredCount}
+          </span>
+        )}
+      </div>
+
+      <div className="card">
+        <div className="form-row">
+          {p.tracks.length > 0 && (
+            <label>
+              Itinerario
+              <select value={p.trackId} onChange={(e) => p.setTrackId(e.target.value)}>
+                <option value="">Todos los disponibles</option>
+                {p.tracks.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <label className="field-narrow">
+            Preguntas
+            <select value={p.limit} onChange={(e) => p.setLimit(Number(e.target.value))}>
+              <option value={3}>3 preguntas</option>
+              <option value={5}>5 preguntas</option>
+              <option value={10}>10 preguntas</option>
+              <option value={20}>20 preguntas</option>
+            </select>
+          </label>
+          <div className="field-action">
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={p.loading}
+              onClick={() => void p.loadPractice()}
+            >
+              {p.loading ? "Cargando..." : p.questions.length ? "Nueva tanda" : "Empezar práctica"}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {p.questions.length === 0 && (
+        <div className="card stack-md">
+          <p className="empty-state">
+            Pulsa «Empezar práctica» para cargar una tanda de preguntas.
+          </p>
+        </div>
+      )}
+
+      {p.questions.map((q, qIdx) => {
+        const ans = p.answers[q.id];
+        return (
+          <article key={q.id} className="card stack-md practice-question">
+            <div className="practice-q-head">
+              <span className="badge badge-muted">
+                Pregunta {qIdx + 1} de {p.questions.length}
+              </span>
+              {q.article_ref && <span className="mono muted">{q.article_ref}</span>}
+            </div>
+            <p className="practice-stem">{q.text}</p>
+            <div className="practice-options">
+              {q.options.map((o, i) => {
+                const isSelected = p.pick[q.id] === i;
+                const isCorrectOpt = ans && ans.correct_index === i;
+                const isWrongPick = ans && isSelected && !ans.is_correct;
+                const cls = isCorrectOpt
+                  ? "option-card option-card-correct"
+                  : isWrongPick
+                    ? "option-card option-card-wrong"
+                    : isSelected
+                      ? "option-card option-card-selected"
+                      : "option-card";
+                return (
+                  <label key={i} className={cls}>
+                    <input
+                      type="radio"
+                      name={`q-${q.id}`}
+                      checked={isSelected}
+                      disabled={Boolean(ans)}
+                      onChange={() => p.setPick((prev) => ({ ...prev, [q.id]: i }))}
+                    />
+                    <span>
+                      <strong>{OPTION_LETTERS[i] ?? i + 1})</strong> {o}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            <div className="practice-q-foot">
+              {!ans ? (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => void p.submitOne(q)}
+                >
+                  Comprobar respuesta
+                </button>
+              ) : (
+                <span className={`badge ${ans.is_correct ? "badge-success" : "badge-danger"}`}>
+                  {ans.is_correct
+                    ? "Correcto"
+                    : `Incorrecto — respuesta correcta: ${OPTION_LETTERS[ans.correct_index] ?? ans.correct_index + 1}`}
+                </span>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </section>
   );
 }
+

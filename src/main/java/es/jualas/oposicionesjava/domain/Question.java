@@ -138,6 +138,10 @@ public class Question {
 		return pendingReview;
 	}
 
+	public void markPendingReview(boolean pendingReview) {
+		this.pendingReview = pendingReview;
+	}
+
 	public Group getGroup() {
 		return group;
 	}

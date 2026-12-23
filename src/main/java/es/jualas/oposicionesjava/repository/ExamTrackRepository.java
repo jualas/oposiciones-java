@@ -15,6 +15,8 @@ public interface ExamTrackRepository extends JpaRepository<ExamTrack, Integer> {
 
 	List<ExamTrack> findAllByOrderByTitleAsc();
 
+	List<ExamTrack> findByPublishedTrueOrderByTitleAsc();
+
 	@Query("""
 		select t from ExamTrack t
 		join TrainerTrackEntitlement e on e.track = t

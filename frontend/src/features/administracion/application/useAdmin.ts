@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { catchToMessage } from "../../../shared/api/errors";
 import type { AdminTrainerStatsGroup, CuerpoCatalog, EntitlementRow, ExamTrack } from "../../../shared/api/types";
 import {
@@ -8,12 +8,19 @@ import {
   loadEntitlements,
   loadExamTracks,
   loadTrainerStats,
+  patchTrack,
   prepararCuerpo,
   revokeEntitlement,
 } from "../data/adminApi";
 import { filterCuerpos, uniqueSorted } from "../domain/catalogFilter";
 
-export function useAdmin(token: string, setErr: (value: string | null) => void) {
+export type AdminSection = "catalogo" | "itinerarios" | "activaciones" | "estadisticas";
+
+export function useAdmin(
+  token: string,
+  section: AdminSection,
+  setErr: (value: string | null) => void,
+) {
   const [adminTracks, setAdminTracks] = useState<ExamTrack[] | null>(null);
   const [adminStats, setAdminStats] = useState<AdminTrainerStatsGroup[] | null>(null);
   const [entitlements, setEntitlements] = useState<EntitlementRow[] | null>(null);
@@ -21,7 +28,7 @@ export function useAdmin(token: string, setErr: (value: string | null) => void) 
   const [newTrackTitle, setNewTrackTitle] = useState("");
   const [newTrackLevel, setNewTrackLevel] = useState("estatal");
   const [newTrackPublished, setNewTrackPublished] = useState(false);
-  const [grantEmail, setGrantEmail] = useState("formador@example.com");
+  const [grantEmail, setGrantEmail] = useState("");
   const [grantTrackId, setGrantTrackId] = useState("");
   const [catalog, setCatalog] = useState<CuerpoCatalog | null>(null);
   const [catalogQuery, setCatalogQuery] = useState("");
@@ -30,6 +37,7 @@ export function useAdmin(token: string, setErr: (value: string | null) => void) 
   const [catalogGrupo, setCatalogGrupo] = useState("");
   const [catalogSelectedId, setCatalogSelectedId] = useState<string | null>(null);
   const [catalogBusyId, setCatalogBusyId] = useState<string | null>(null);
+  const [trackBusyId, setTrackBusyId] = useState<number | null>(null);
 
   const filteredCuerpos = useMemo(
     () => (catalog ? filterCuerpos(catalog.cuerpos, catalogQuery, catalogFamilia, catalogNivel, catalogGrupo) : []),
@@ -41,18 +49,53 @@ export function useAdmin(token: string, setErr: (value: string | null) => void) 
   const catalogNiveles = useMemo(() => (catalog ? uniqueSorted(catalog.cuerpos.map((cuerpo) => cuerpo.nivel)) : []), [catalog]);
   const catalogGrupos = useMemo(() => (catalog ? uniqueSorted(catalog.cuerpos.map((cuerpo) => cuerpo.grupo)) : []), [catalog]);
 
-  const loadCatalog = async () => {
+  const loadCatalog = useCallback(async () => {
     setErr(null);
     try {
       const data = await loadCuerpos(token);
       setCatalog(data);
-      if (!catalogSelectedId && data.cuerpos.length > 0) {
-        setCatalogSelectedId(data.cuerpos[0].id);
-      }
+      setCatalogSelectedId((prev) => prev ?? (data.cuerpos[0]?.id ?? null));
     } catch (e) {
       setErr(catchToMessage(e));
     }
-  };
+  }, [token, setErr]);
+
+  const loadTracks = useCallback(async () => {
+    setErr(null);
+    try {
+      setAdminTracks(await loadExamTracks(token));
+    } catch (e) {
+      setErr(catchToMessage(e));
+    }
+  }, [token, setErr]);
+
+  const loadStats = useCallback(async () => {
+    setErr(null);
+    try {
+      setAdminStats(await loadTrainerStats(token));
+    } catch (e) {
+      setErr(catchToMessage(e));
+    }
+  }, [token, setErr]);
+
+  const loadGrants = useCallback(async () => {
+    setErr(null);
+    try {
+      setEntitlements(await loadEntitlements(token));
+    } catch (e) {
+      setErr(catchToMessage(e));
+    }
+  }, [token, setErr]);
+
+  useEffect(() => {
+    if (section === "catalogo" && !catalog) void loadCatalog();
+    if (section === "itinerarios" && !adminTracks) void loadTracks();
+    if (section === "activaciones") {
+      if (!entitlements) void loadGrants();
+      if (!adminTracks) void loadTracks();
+    }
+    if (section === "estadisticas" && !adminStats) void loadStats();
+  }, [section, catalog, adminTracks, entitlements, adminStats, loadCatalog, loadTracks, loadGrants, loadStats]);
 
   const addCuerpo = async (cuerpoId: string) => {
     setErr(null);
@@ -65,33 +108,6 @@ export function useAdmin(token: string, setErr: (value: string | null) => void) 
       setErr(catchToMessage(e));
     } finally {
       setCatalogBusyId(null);
-    }
-  };
-
-  const loadTracks = async () => {
-    setErr(null);
-    try {
-      setAdminTracks(await loadExamTracks(token));
-    } catch (e) {
-      setErr(catchToMessage(e));
-    }
-  };
-
-  const loadStats = async () => {
-    setErr(null);
-    try {
-      setAdminStats(await loadTrainerStats(token));
-    } catch (e) {
-      setErr(catchToMessage(e));
-    }
-  };
-
-  const loadGrants = async () => {
-    setErr(null);
-    try {
-      setEntitlements(await loadEntitlements(token));
-    } catch (e) {
-      setErr(catchToMessage(e));
     }
   };
 
@@ -113,15 +129,29 @@ export function useAdmin(token: string, setErr: (value: string | null) => void) 
     }
   };
 
+  const toggleTrackPublished = async (track: ExamTrack) => {
+    setErr(null);
+    setTrackBusyId(track.id);
+    try {
+      await patchTrack(token, track.id, { is_published: !track.is_published });
+      await loadTracks();
+    } catch (e) {
+      setErr(catchToMessage(e));
+    } finally {
+      setTrackBusyId(null);
+    }
+  };
+
   const grant = async () => {
     setErr(null);
     const tid = parseInt(grantTrackId, 10);
     if (!grantEmail.trim() || Number.isNaN(tid)) {
-      setErr("Email e ID de itinerario válidos");
+      setErr("Email e itinerario válidos");
       return;
     }
     try {
       await grantEntitlement(token, grantEmail.trim(), tid);
+      setGrantEmail("");
       await loadGrants();
     } catch (e) {
       setErr(catchToMessage(e));
@@ -166,6 +196,7 @@ export function useAdmin(token: string, setErr: (value: string | null) => void) 
     catalogSelectedId,
     setCatalogSelectedId,
     catalogBusyId,
+    trackBusyId,
     filteredCuerpos,
     selectedCuerpo,
     catalogFamilias,
@@ -174,6 +205,7 @@ export function useAdmin(token: string, setErr: (value: string | null) => void) 
     loadCatalog,
     addCuerpo,
     loadTracks,
+    toggleTrackPublished,
     loadStats,
     loadGrants,
     addTrack,
@@ -181,3 +213,4 @@ export function useAdmin(token: string, setErr: (value: string | null) => void) 
     revoke,
   };
 }
+
