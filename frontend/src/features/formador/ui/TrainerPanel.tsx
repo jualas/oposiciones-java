@@ -1,5 +1,6 @@
 import { TRAINER_FILTER_ALL, TRAINER_FILTER_NONE } from "../domain/convocatoriaFilter";
 import { useTrainer, type TrainerSection } from "../application/useTrainer";
+import { TopicBody } from "../../../shared/ui/TopicBody";
 
 export function TrainerPanel({
   token,
@@ -349,7 +350,7 @@ export function TrainerPanel({
                       Programar
                     </button>
                   </div>
-                  {it.body && <pre className="pre-wrap">{it.body}</pre>}
+                  {it.body && <TopicBody body={it.body} />}
                 </article>
               ))}
             </div>

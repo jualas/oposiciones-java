@@ -1,4 +1,5 @@
 import { useVisibleSyllabus } from "../application/useVisibleSyllabus";
+import { TopicBody } from "../../../shared/ui/TopicBody";
 
 export function VisibleSyllabusPanel({
   token,
@@ -73,7 +74,7 @@ export function VisibleSyllabusPanel({
               {b.items.map((it) => (
                 <article key={it.id} className="item-box">
                   <h4>{it.title}</h4>
-                  {it.body && <pre className="pre-wrap">{it.body}</pre>}
+                  {it.body && <TopicBody body={it.body} />}
                   <p className="muted">
                     Abierto desde: {new Date(it.opens_at).toLocaleString()}
                   </p>
