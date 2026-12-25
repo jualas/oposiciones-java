@@ -2859,6 +2859,43 @@
           }
         }
       }
+    },
+    "/api/exam-tracks/{track_id}/syllabus-diff": {
+      "get": {
+        "tags": [
+          "exam-tracks"
+        ],
+        "summary": "Track Syllabus Diff",
+        "operationId": "track_syllabus_diff_api_exam_tracks__track_id__syllabus_diff_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "track_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Track Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackSyllabusDiffOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5891,6 +5928,131 @@
               }
             ],
             "title": "Personal Notes"
+          }
+        }
+      },
+      "TrackSyllabusDiffItemOut": {
+        "type": "object",
+        "title": "TrackSyllabusDiffItemOut",
+        "required": [
+          "uid",
+          "title",
+          "change_type"
+        ],
+        "properties": {
+          "uid": {
+            "type": "string",
+            "title": "Uid"
+          },
+          "block": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "previous_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Title"
+          },
+          "change_type": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "modified"
+            ],
+            "title": "Change Type"
+          }
+        }
+      },
+      "TrackSyllabusDiffOut": {
+        "type": "object",
+        "title": "TrackSyllabusDiffOut",
+        "required": [
+          "track_id",
+          "has_changes",
+          "added",
+          "removed",
+          "modified"
+        ],
+        "properties": {
+          "track_id": {
+            "type": "integer",
+            "title": "Track Id"
+          },
+          "from_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Version"
+          },
+          "to_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Version"
+          },
+          "has_changes": {
+            "type": "boolean",
+            "title": "Has Changes"
+          },
+          "added": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackSyllabusDiffItemOut"
+            },
+            "title": "Added"
+          },
+          "removed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackSyllabusDiffItemOut"
+            },
+            "title": "Removed"
+          },
+          "modified": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TrackSyllabusDiffItemOut"
+            },
+            "title": "Modified"
           }
         }
       }

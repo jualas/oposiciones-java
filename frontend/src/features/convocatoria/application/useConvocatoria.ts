@@ -4,13 +4,16 @@ import type {
   ConvocatoriaEvent,
   ConvocatoriaOut,
   OpositorConvocatoriaStage,
+  TrackSyllabusDiffOut,
   User,
   UserConvocatoriaOut,
 } from "../../../shared/api/types";
+import { buildConvocatoriaIcs, collectUrgentDeadlines } from "../../../shared/convocatoriaMeta";
 import {
   loadConvocatoriaHistory,
   loadConvocatorias,
   loadMyConvocatorias,
+  loadTrackSyllabusDiff,
   saveConvocatoria,
   trackConvocatoria,
   untrackConvocatoria,
@@ -41,6 +44,7 @@ export function useConvocatoria(
   // Compatibilidad con identificador manual e historial
   const [convocatoriaInput, setConvocatoriaInput] = useState(me.convocatoria_id ?? "");
   const [convocatoriaHistory, setConvocatoriaHistory] = useState<ConvocatoriaEvent[] | null>(null);
+  const [syllabusDiff, setSyllabusDiff] = useState<TrackSyllabusDiffOut | null>(null);
 
   useEffect(() => {
     setConvocatoriaInput(me.convocatoria_id ?? "");
@@ -77,6 +81,41 @@ export function useConvocatoria(
     () => tracked.find((item) => item.id === selectedId) ?? tracked[0] ?? null,
     [tracked, selectedId],
   );
+
+  const urgentDeadlines = useMemo(() => collectUrgentDeadlines(tracked), [tracked]);
+
+  const selectedTrackId = selected?.convocatoria.track_id ?? null;
+  useEffect(() => {
+    if (!selectedTrackId) {
+      setSyllabusDiff(null);
+      return;
+    }
+    let cancelled = false;
+    void loadTrackSyllabusDiff(token, selectedTrackId)
+      .then((diff) => {
+        if (!cancelled) setSyllabusDiff(diff);
+      })
+      .catch(() => {
+        if (!cancelled) setSyllabusDiff(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, selectedTrackId]);
+
+  const downloadSelectedIcs = () => {
+    if (!selected || selected.convocatoria.milestones.length === 0) return;
+    const content = buildConvocatoriaIcs(selected.convocatoria);
+    const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${selected.convocatoria.code}.ics`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   useEffect(() => {
     if (!selected) return;
@@ -232,6 +271,9 @@ export function useConvocatoria(
     convocatoriaInput,
     setConvocatoriaInput,
     convocatoriaHistory,
+    urgentDeadlines,
+    syllabusDiff,
+    downloadSelectedIcs,
     loadAll,
     addSelectedFromCatalog,
     makePrimary,

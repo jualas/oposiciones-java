@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { OpositorConvocatoriaStage, User } from "../../../shared/api/types";
 import {
   DEFAULT_CHECKLIST_ITEMS,
@@ -7,6 +8,7 @@ import {
   STAGE_LABELS,
   STAGE_ORDER,
   TURN_LABELS,
+  calculateExamScore,
   formatCountdown,
   formatDateRange,
   phaseProgressIndex,
@@ -29,6 +31,22 @@ export function ConvocatoriaPanel({
   const selected = c.selected;
   const activePhaseIdx = selected ? phaseProgressIndex(selected.convocatoria.phase) : 0;
 
+  // Calculadora de nota post-examen (estado local)
+  const [calcTotal, setCalcTotal] = useState("100");
+  const [calcCorrect, setCalcCorrect] = useState("65");
+  const [calcWrong, setCalcWrong] = useState("15");
+  const [calcMaxScore, setCalcMaxScore] = useState("50");
+  const [calcPenalty, setCalcPenalty] = useState("0.3333333");
+  const [calcCutoff, setCalcCutoff] = useState("");
+  const scoreResult = calculateExamScore({
+    totalQuestions: Number(calcTotal) || 100,
+    correct: Number(calcCorrect) || 0,
+    wrong: Number(calcWrong) || 0,
+    maxScore: Number(calcMaxScore) || 50,
+    penaltyRatio: Number(calcPenalty) || 0,
+    cutoffScore: calcCutoff.trim() === "" ? null : Number(calcCutoff),
+  });
+
   // Combinar tareas predefinidas + tareas personalizadas del usuario
   const defaultKeys = new Set(DEFAULT_CHECKLIST_ITEMS.map((item) => item.key));
   const customChecklistKeys = Object.keys(c.checklistInput).filter((k) => !defaultKeys.has(k));
@@ -48,6 +66,30 @@ export function ConvocatoriaPanel({
           Actualizar
         </button>
       </div>
+
+      {c.urgentDeadlines.length > 0 && (
+        <div className="deadline-alerts card" role="region" aria-label="Recordatorios de plazos críticos">
+          <h3>Recordatorios de plazos críticos (próximos 14 días)</h3>
+          <ul className="deadline-alert-list">
+            {c.urgentDeadlines.map((alert) => (
+              <li key={`${alert.trackingId}-${alert.milestoneId}`}>
+                <button
+                  type="button"
+                  className="btn-link"
+                  onClick={() => c.setSelectedId(alert.trackingId)}
+                >
+                  {alert.convocatoriaTitle}
+                </button>
+                <span>
+                  {" · "}
+                  <strong>{alert.milestoneTitle}</strong> ({formatDateRange(alert.deadlineIso, null)})
+                </span>
+                <span className="badge badge-warn">{alert.countdownLabel}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="card">
         <h3>Seguir una convocatoria oficial</h3>
@@ -168,7 +210,9 @@ export function ConvocatoriaPanel({
                   </div>
                 </div>
 
-                {(selected.convocatoria.boe_url || selected.convocatoria.portal_url) && (
+                {(selected.convocatoria.boe_url ||
+                  selected.convocatoria.portal_url ||
+                  selected.convocatoria.milestones.length > 0) && (
                   <div className="conv-links">
                     {selected.convocatoria.boe_url && (
                       <a
@@ -190,6 +234,46 @@ export function ConvocatoriaPanel({
                         Sede electrónica / seguimiento ↗
                       </a>
                     )}
+                    {selected.convocatoria.milestones.length > 0 && (
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        onClick={c.downloadSelectedIcs}
+                      >
+                        Exportar hitos (.ics)
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {c.syllabusDiff && c.syllabusDiff.has_changes && (
+                  <div className="diff-banner stack-md">
+                    <strong>
+                      Cambios de temario detectados ({c.syllabusDiff.from_version} →{" "}
+                      {c.syllabusDiff.to_version}):
+                    </strong>{" "}
+                    <span>
+                      +{c.syllabusDiff.added.length} nuevos · ~{c.syllabusDiff.modified.length}{" "}
+                      modificados · -{c.syllabusDiff.removed.length} suprimidos
+                    </span>
+                    <ul className="diff-list">
+                      {c.syllabusDiff.added.map((t) => (
+                        <li key={`add-${t.uid}`}>
+                          <span className="badge badge-success">Nuevo</span> {t.title}
+                        </li>
+                      ))}
+                      {c.syllabusDiff.modified.map((t) => (
+                        <li key={`mod-${t.uid}`}>
+                          <span className="badge badge-warn">Modificado</span> {t.title}
+                          {t.previous_title ? ` (antes: ${t.previous_title})` : ""}
+                        </li>
+                      ))}
+                      {c.syllabusDiff.removed.map((t) => (
+                        <li key={`rem-${t.uid}`}>
+                          <span className="badge badge-danger">Suprimido</span> {t.title}
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 )}
 
@@ -396,6 +480,105 @@ export function ConvocatoriaPanel({
                   {c.savedMsg && <span className="result-box">{c.savedMsg}</span>}
                 </div>
               </div>
+
+              <details className="card stack-md">
+                <summary className="conv-summary-toggle">
+                  Calculadora de nota post-examen (baremo y penalización)
+                </summary>
+                <div className="stack-md">
+                  <div className="form-row">
+                    <label className="field-narrow">
+                      Preguntas
+                      <input
+                        type="number"
+                        min={1}
+                        value={calcTotal}
+                        onChange={(e) => setCalcTotal(e.target.value)}
+                      />
+                    </label>
+                    <label className="field-narrow">
+                      Aciertos
+                      <input
+                        type="number"
+                        min={0}
+                        value={calcCorrect}
+                        onChange={(e) => setCalcCorrect(e.target.value)}
+                      />
+                    </label>
+                    <label className="field-narrow">
+                      Fallos
+                      <input
+                        type="number"
+                        min={0}
+                        value={calcWrong}
+                        onChange={(e) => setCalcWrong(e.target.value)}
+                      />
+                    </label>
+                    <label className="field-narrow">
+                      Nota máxima
+                      <input
+                        type="number"
+                        min={1}
+                        step="0.5"
+                        value={calcMaxScore}
+                        onChange={(e) => setCalcMaxScore(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <div className="form-row stack-md">
+                    <label>
+                      Penalización por fallo
+                      <select
+                        value={calcPenalty}
+                        onChange={(e) => setCalcPenalty(e.target.value)}
+                      >
+                        <option value="0.3333333">1/3 (AGE / TAI estándar)</option>
+                        <option value="0.25">1/4 (cada 4 fallos resta 1)</option>
+                        <option value="0.5">1/2 (cada 2 fallos resta 1)</option>
+                        <option value="0">Sin penalización</option>
+                      </select>
+                    </label>
+                    <label className="field-narrow">
+                      Nota de corte (opcional)
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        placeholder="p. ej. 26.5"
+                        value={calcCutoff}
+                        onChange={(e) => setCalcCutoff(e.target.value)}
+                      />
+                    </label>
+                  </div>
+                  <div className="score-summary stack-md">
+                    <div>
+                      <span className="muted">En blanco:</span> <strong>{scoreResult.blank}</strong>
+                    </div>
+                    <div>
+                      <span className="muted">Aciertos netos:</span>{" "}
+                      <strong>{scoreResult.netHits}</strong>
+                    </div>
+                    <div>
+                      <span className="muted">Nota estimada:</span>{" "}
+                      <strong>
+                        {scoreResult.score} / {Number(calcMaxScore) || 50}
+                      </strong>{" "}
+                      <span className="muted">({scoreResult.percentage}%)</span>
+                    </div>
+                    {scoreResult.passedCutoff !== null && (
+                      <span
+                        className={`badge ${
+                          scoreResult.passedCutoff ? "badge-success" : "badge-danger"
+                        }`}
+                      >
+                        {scoreResult.passedCutoff
+                          ? `Supera corte (+${scoreResult.marginFromCutoff})`
+                          : `Bajo corte (${scoreResult.marginFromCutoff})`}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </details>
             </div>
           )}
         </div>

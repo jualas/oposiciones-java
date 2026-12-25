@@ -40,3 +40,5 @@ export type ConvocatoriaUpdate = components["schemas"]["ConvocatoriaUpdate"];
 export type UserConvocatoriaOut = components["schemas"]["UserConvocatoriaOut"];
 export type UserConvocatoriaCreate = components["schemas"]["UserConvocatoriaCreate"];
 export type UserConvocatoriaUpdate = components["schemas"]["UserConvocatoriaUpdate"];
+export type TrackSyllabusDiffItemOut = components["schemas"]["TrackSyllabusDiffItemOut"];
+export type TrackSyllabusDiffOut = components["schemas"]["TrackSyllabusDiffOut"];

@@ -1,9 +1,11 @@
 import type {
   ConvocatoriaMilestoneOut,
+  ConvocatoriaOut,
   ConvocatoriaPhase,
   ConvocatoriaTurn,
   MilestoneKind,
   OpositorConvocatoriaStage,
+  UserConvocatoriaOut,
 } from "./api/types.js";
 
 export const PHASE_ORDER: readonly ConvocatoriaPhase[] = [
@@ -165,4 +167,132 @@ function parseUtcDate(iso: string): number | null {
 function todayUtcMillis(): number {
   const now = new Date();
   return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+export interface UrgentDeadline {
+  trackingId: number;
+  convocatoriaTitle: string;
+  milestoneId: number;
+  milestoneTitle: string;
+  deadlineIso: string;
+  daysLeft: number;
+  countdownLabel: string;
+}
+
+export function collectUrgentDeadlines(
+  tracked: ReadonlyArray<Pick<UserConvocatoriaOut, "id" | "stage" | "convocatoria">>,
+  todayIso?: string,
+  windowDays = 14,
+): UrgentDeadline[] {
+  const alerts: UrgentDeadline[] = [];
+  for (const item of tracked) {
+    if (item.stage === "descartada" || item.stage === "aprobado") continue;
+    for (const ms of item.convocatoria.milestones) {
+      if (!ms.is_critical) continue;
+      const deadlineIso = ms.ends_at ?? ms.starts_at;
+      const daysLeft = daysUntilDate(deadlineIso, todayIso);
+      if (daysLeft === null || daysLeft < 0 || daysLeft > windowDays || !deadlineIso) continue;
+      alerts.push({
+        trackingId: item.id,
+        convocatoriaTitle: item.convocatoria.title,
+        milestoneId: ms.id,
+        milestoneTitle: ms.title,
+        deadlineIso,
+        daysLeft,
+        countdownLabel: formatCountdown(ms, todayIso) ?? "",
+      });
+    }
+  }
+  return alerts.sort((a, b) => a.daysLeft - b.daysLeft || a.milestoneId - b.milestoneId);
+}
+
+export interface ExamScoreInput {
+  totalQuestions: number;
+  correct: number;
+  wrong: number;
+  maxScore: number;
+  penaltyRatio: number; // p. ej. 1/3, 1/4, 0
+  cutoffScore?: number | null;
+}
+
+export interface ExamScoreResult {
+  blank: number;
+  netHits: number;
+  score: number;
+  percentage: number;
+  passedCutoff: boolean | null;
+  marginFromCutoff: number | null;
+}
+
+export function calculateExamScore(input: ExamScoreInput): ExamScoreResult {
+  const total = Math.max(1, Math.floor(input.totalQuestions));
+  const correct = Math.max(0, Math.min(total, Math.floor(input.correct)));
+  const wrong = Math.max(0, Math.min(total - correct, Math.floor(input.wrong)));
+  const blank = Math.max(0, total - correct - wrong);
+  const penalty = Math.max(0, input.penaltyRatio);
+  const maxScore = Math.max(1, input.maxScore);
+  const netHits = Math.max(0, correct - wrong * penalty);
+  const rawScore = (netHits / total) * maxScore;
+  const score = Math.round(rawScore * 100) / 100;
+  const percentage = Math.round((netHits / total) * 10_000) / 100;
+  const hasCutoff = input.cutoffScore !== null && input.cutoffScore !== undefined && Number.isFinite(input.cutoffScore);
+  const marginFromCutoff = hasCutoff
+    ? Math.round((score - (input.cutoffScore as number)) * 100) / 100
+    : null;
+  const passedCutoff = marginFromCutoff === null ? null : marginFromCutoff >= 0;
+  return {
+    blank,
+    netHits: Math.round(netHits * 100) / 100,
+    score,
+    percentage,
+    passedCutoff,
+    marginFromCutoff,
+  };
+}
+
+export function buildConvocatoriaIcs(
+  conv: Pick<ConvocatoriaOut, "code" | "title" | "milestones">,
+): string {
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Oposiciones//Calendario Convocatorias//ES",
+    "CALSCALE:GREGORIAN",
+  ];
+  for (const ms of conv.milestones) {
+    const start = ms.starts_at ?? ms.ends_at;
+    const end = ms.ends_at ?? ms.starts_at;
+    if (!start || !end) continue;
+    const dtStart = start.replaceAll("-", "");
+    const dtEndExclusive = addDaysCompact(end, 1);
+    const summary = escapeIcs(`${ms.is_critical ? "[CRÍTICO] " : ""}${ms.title} — ${conv.title}`);
+    const descParts = [MILESTONE_KIND_LABELS[ms.kind]];
+    if (ms.notes) descParts.push(ms.notes);
+    if (ms.official_url) descParts.push(ms.official_url);
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:conv-${conv.code}-ms-${ms.id}@oposiciones.local`,
+      `DTSTART;VALUE=DATE:${dtStart}`,
+      `DTEND;VALUE=DATE:${dtEndExclusive}`,
+      `SUMMARY:${summary}`,
+      `DESCRIPTION:${escapeIcs(descParts.join(" · "))}`,
+      "END:VEVENT",
+    );
+  }
+  lines.push("END:VCALENDAR");
+  return `${lines.join("\r\n")}\r\n`;
+}
+
+function addDaysCompact(iso: string, deltaDays: number): string {
+  const ms = parseUtcDate(iso);
+  if (ms === null) return iso.replaceAll("-", "");
+  const d = new Date(ms + deltaDays * 86_400_000);
+  const y = String(d.getUTCFullYear()).padStart(4, "0");
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return `${y}${m}${day}`;
+}
+
+function escapeIcs(text: string): string {
+  return text.replaceAll("\\", "\\\\").replaceAll(";", "\\;").replaceAll(",", "\\,").replaceAll("\n", "\\n");
 }

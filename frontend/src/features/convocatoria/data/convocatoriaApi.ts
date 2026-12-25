@@ -8,6 +8,7 @@ import type {
   ConvocatoriaOut,
   ConvocatoriaUpdate,
   ExamTrack,
+  TrackSyllabusDiffOut,
   User,
   UserConvocatoriaCreate,
   UserConvocatoriaOut,
@@ -28,6 +29,16 @@ export function loadConvocatoriaHistory(token: string): Promise<ConvocatoriaEven
 
 export function loadExamTracks(token: string): Promise<ExamTrack[]> {
   return api<ExamTrack[]>(contractUrl("/api/exam-tracks"), { token });
+}
+
+export function loadTrackSyllabusDiff(
+  token: string,
+  trackId: number,
+): Promise<TrackSyllabusDiffOut> {
+  return api<TrackSyllabusDiffOut>(
+    contractUrl("/api/exam-tracks/{track_id}/syllabus-diff", { track_id: trackId }),
+    { token },
+  );
 }
 
 export function loadConvocatorias(

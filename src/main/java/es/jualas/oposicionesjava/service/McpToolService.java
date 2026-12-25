@@ -2,7 +2,10 @@ package es.jualas.oposicionesjava.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import es.jualas.oposicionesjava.domain.ConvocatoriaPhase;
+import es.jualas.oposicionesjava.domain.ConvocatoriaTurn;
 import es.jualas.oposicionesjava.domain.UserRole;
+import es.jualas.oposicionesjava.dto.ConvocatoriaCreate;
 import es.jualas.oposicionesjava.dto.QuestionReviewPatch;
 import es.jualas.oposicionesjava.dto.ReviewStatus;
 import es.jualas.oposicionesjava.dto.SyllabusVisibleBlock;
@@ -27,6 +30,8 @@ public class McpToolService {
 	private final SyllabusTrainerService trainerSyllabus;
 	private final QuestionBankService bank;
 	private final AdminService admin;
+	private final ConvocatoriaService convocatorias;
+	private final UserConvocatoriaService userConvocatorias;
 
 	public McpToolService(
 			MemberGroupService memberGroups,
@@ -36,7 +41,9 @@ public class McpToolService {
 			GroupService groups,
 			SyllabusTrainerService trainerSyllabus,
 			QuestionBankService bank,
-			AdminService admin) {
+			AdminService admin,
+			ConvocatoriaService convocatorias,
+			UserConvocatoriaService userConvocatorias) {
 		this.mapper = new ObjectMapper().findAndRegisterModules();
 		this.memberGroups = memberGroups;
 		this.visibleSyllabus = visibleSyllabus;
@@ -46,6 +53,8 @@ public class McpToolService {
 		this.trainerSyllabus = trainerSyllabus;
 		this.bank = bank;
 		this.admin = admin;
+		this.convocatorias = convocatorias;
+		this.userConvocatorias = userConvocatorias;
 	}
 
 	public List<Map<String, Object>> toolsFor(UserRole role) {
@@ -86,6 +95,9 @@ public class McpToolService {
 				boundedLimit(args, 5, 10),
 				optionalInt(args, "track_id"));
 			case "mis_fallos" -> attempts.mistakesForTutor(userId);
+			case "mis_convocatorias" -> userConvocatorias.listMine(userId, UserRole.opositor);
+			case "convocatorias_disponibles" -> convocatorias.listCatalog(
+				userId, UserRole.opositor, optionalInt(args, "track_id"), false);
 			default -> throw new McpUnknownToolException();
 		};
 	}
@@ -113,6 +125,12 @@ public class McpToolService {
 				new QuestionReviewPatch(requiredBoolean(args, "pending_review"), null));
 			case "estadisticas_formadores" -> admin.trainerStats(userId);
 			case "activaciones" -> admin.listEntitlements(userId);
+			case "convocatorias" -> convocatorias.listCatalog(
+				userId,
+				UserRole.administrador,
+				optionalInt(args, "track_id"),
+				optionalBoolean(args, "include_unpublished", true));
+			case "crear_convocatoria_borrador" -> createDraftConvocatoria(userId, args);
 			default -> throw new McpUnknownToolException();
 		};
 	}
@@ -206,6 +224,14 @@ public class McpToolService {
 			"mis_fallos",
 			"Historial de fallos del propio opositor, sin la opción correcta.",
 			Map.of()));
+		tools.add(tool(
+			"mis_convocatorias",
+			"Lista las convocatorias que sigue el opositor, su fase, hitos y próximo plazo crítico.",
+			Map.of()));
+		tools.add(tool(
+			"convocatorias_disponibles",
+			"Consulta convocatorias oficiales publicadas y sus hitos.",
+			Map.of("track_id", prop("integer", "Itinerario opcional para filtrar"))));
 		return tools;
 	}
 
@@ -251,6 +277,22 @@ public class McpToolService {
 				"pending_review", prop("boolean", "true para devolver a revisión, false para aprobar"))));
 		tools.add(tool("estadisticas_formadores", "Resumen de grupos y formadores.", Map.of()));
 		tools.add(tool("activaciones", "Lista las activaciones de formadores por itinerario.", Map.of()));
+		tools.add(tool(
+			"convocatorias",
+			"Lista convocatorias oficiales y borradores con sus hitos del calendario.",
+			Map.of(
+				"track_id", prop("integer", "Itinerario opcional"),
+				"include_unpublished", prop("boolean", "Incluir borradores no publicados (por defecto true)"))));
+		tools.add(tool(
+			"crear_convocatoria_borrador",
+			"Crea una propuesta de convocatoria en borrador (is_published=false) para revisión del administrador.",
+			Map.of(
+				"track_id", prop("integer", "Identificador del itinerario"),
+				"code", prop("string", "Código único de la convocatoria"),
+				"title", prop("string", "Título oficial de la convocatoria"),
+				"year", prop("integer", "Año de la convocatoria (2000-2100)"),
+				"boe_id", prop("string", "Identificador BOE opcional"),
+				"boe_url", prop("string", "URL oficial del BOE opcional"))));
 		return tools;
 	}
 
@@ -266,6 +308,12 @@ public class McpToolService {
 		if (properties.containsKey("question_id")) {
 			required.add("question_id");
 			required.add("pending_review");
+		}
+		if (properties.containsKey("code") && properties.containsKey("year")) {
+			required.add("track_id");
+			required.add("code");
+			required.add("title");
+			required.add("year");
 		}
 		if (!required.isEmpty()) {
 			schema.put("required", required);
@@ -309,6 +357,53 @@ public class McpToolService {
 			throw new McpInvalidArgumentsException(field + " debe ser un entero");
 		}
 		return node.intValue();
+	}
+
+	private Object createDraftConvocatoria(Integer adminId, JsonNode args) {
+		return convocatorias.create(
+			adminId,
+			new ConvocatoriaCreate(
+				requiredInt(args, "track_id"),
+				requiredString(args, "code"),
+				requiredString(args, "title"),
+				requiredInt(args, "year"),
+				ConvocatoriaTurn.libre,
+				null,
+				optionalString(args, "boe_id"),
+				optionalString(args, "boe_url"),
+				null,
+				ConvocatoriaPhase.anunciada,
+				false));
+	}
+
+	private static String requiredString(JsonNode args, String field) {
+		String value = optionalString(args, field);
+		if (value == null || value.isBlank()) {
+			throw new McpInvalidArgumentsException("Falta " + field);
+		}
+		return value;
+	}
+
+	private static String optionalString(JsonNode args, String field) {
+		JsonNode node = args.get(field);
+		if (node == null || node.isNull()) {
+			return null;
+		}
+		if (!node.isTextual()) {
+			throw new McpInvalidArgumentsException(field + " debe ser texto");
+		}
+		return node.asText().strip();
+	}
+
+	private static boolean optionalBoolean(JsonNode args, String field, boolean fallback) {
+		JsonNode node = args.get(field);
+		if (node == null || node.isNull()) {
+			return fallback;
+		}
+		if (!node.isBoolean()) {
+			throw new McpInvalidArgumentsException(field + " debe ser verdadero o falso");
+		}
+		return node.booleanValue();
 	}
 
 	private static boolean requiredBoolean(JsonNode args, String field) {

@@ -865,6 +865,23 @@ export interface paths {
         patch: operations["update_my_convocatoria_api_me_convocatorias__tracking_id__patch"];
         trace?: never;
     };
+    "/api/exam-tracks/{track_id}/syllabus-diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Track Syllabus Diff */
+        get: operations["track_syllabus_diff_api_exam_tracks__track_id__syllabus_diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1825,6 +1842,41 @@ export interface components {
             } | null;
             /** Personal Notes */
             personal_notes?: string | null;
+        };
+        /** TrackSyllabusDiffItemOut */
+        TrackSyllabusDiffItemOut: {
+            /** Uid */
+            uid: string;
+            /** Block */
+            block?: string | null;
+            /** Number */
+            number?: number | null;
+            /** Title */
+            title: string;
+            /** Previous Title */
+            previous_title?: string | null;
+            /**
+             * Change Type
+             * @enum {string}
+             */
+            change_type: "added" | "removed" | "modified";
+        };
+        /** TrackSyllabusDiffOut */
+        TrackSyllabusDiffOut: {
+            /** Track Id */
+            track_id: number;
+            /** From Version */
+            from_version?: string | null;
+            /** To Version */
+            to_version?: string | null;
+            /** Has Changes */
+            has_changes: boolean;
+            /** Added */
+            added: components["schemas"]["TrackSyllabusDiffItemOut"][];
+            /** Removed */
+            removed: components["schemas"]["TrackSyllabusDiffItemOut"][];
+            /** Modified */
+            modified: components["schemas"]["TrackSyllabusDiffItemOut"][];
         };
     };
     responses: never;
@@ -3623,6 +3675,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserConvocatoriaOut"];
+                };
+            };
+        };
+    };
+    track_syllabus_diff_api_exam_tracks__track_id__syllabus_diff_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackSyllabusDiffOut"];
                 };
             };
         };

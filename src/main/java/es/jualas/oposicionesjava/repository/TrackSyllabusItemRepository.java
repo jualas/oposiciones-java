@@ -13,6 +13,8 @@ public interface TrackSyllabusItemRepository extends JpaRepository<TrackSyllabus
 
 	Optional<TrackSyllabusItem> findBySyllabus_IdAndUid(Integer syllabusId, String uid);
 
+	List<TrackSyllabusItem> findBySyllabus_IdOrderBySortOrderAscIdAsc(Integer syllabusId);
+
 	long countBySyllabus_Id(Integer syllabusId);
 
 	/** Con varias versiones de temario gana la última cargada. */

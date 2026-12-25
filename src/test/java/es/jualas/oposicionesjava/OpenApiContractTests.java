@@ -244,6 +244,8 @@ class OpenApiContractTests {
 			Integer.class, JsonPath.<String>read(packageBody, "$.package_id"));
 		check(contract, covered, "GET", "/api/exam-tracks/{track_id}/topics",
 			authed(get("/api/exam-tracks/" + packageTrackId + "/topics"), admin));
+		check(contract, covered, "GET", "/api/exam-tracks/{track_id}/syllabus-diff",
+			authed(get("/api/exam-tracks/" + packageTrackId + "/syllabus-diff"), admin));
 		check(contract, covered, "POST", "/api/admin/content-packages/{package_id}/topics",
 			authed(post("/api/admin/content-packages/" + JsonPath.<String>read(packageBody, "$.package_id") + "/topics"), admin)
 				.contentType(MediaType.APPLICATION_JSON)

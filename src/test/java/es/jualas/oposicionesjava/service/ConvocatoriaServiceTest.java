@@ -10,7 +10,10 @@ import es.jualas.oposicionesjava.domain.ConvocatoriaPhase;
 import es.jualas.oposicionesjava.domain.ConvocatoriaTurn;
 import es.jualas.oposicionesjava.domain.ExamTrack;
 import es.jualas.oposicionesjava.domain.MilestoneKind;
+import es.jualas.oposicionesjava.domain.TrackSyllabus;
+import es.jualas.oposicionesjava.domain.TrackSyllabusItem;
 import es.jualas.oposicionesjava.dto.ConvocatoriaOut;
+import es.jualas.oposicionesjava.dto.TrackSyllabusDiffOut;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -88,5 +91,29 @@ class ConvocatoriaServiceTest {
 			c, List.of(past, nonCritical, exam, subsanacion), LocalDate.of(2026, 3, 1));
 		assertThat(out.nextCriticalMilestone()).isNotNull();
 		assertThat(out.nextCriticalMilestone().title()).isEqualTo("Fin subsanación");
+	}
+
+	@Test
+	void computesSyllabusDiffAcrossVersions() {
+		ExamTrack track = ExamTrack.create("tai-demo", "TAI Demo", AdministrationLevel.estatal, true, null);
+		TrackSyllabus v2025 = TrackSyllabus.create(track, "pkg-2025", "2025.1", "Temario 2025");
+		TrackSyllabus v2026 = TrackSyllabus.create(track, "pkg-2026", "2026.1", "Temario 2026");
+
+		List<TrackSyllabusItem> prev = List.of(
+			TrackSyllabusItem.create(v2025, "t-1", "I", 1, "Constitución Española", 1),
+			TrackSyllabusItem.create(v2025, "t-2", "I", 2, "Organización antigua", 2),
+			TrackSyllabusItem.create(v2025, "t-3", "I", 3, "Tema suprimido", 3));
+		List<TrackSyllabusItem> curr = List.of(
+			TrackSyllabusItem.create(v2026, "t-1", "I", 1, "Constitución Española", 1),
+			TrackSyllabusItem.create(v2026, "t-2", "I", 2, "Organización actualizada", 2),
+			TrackSyllabusItem.create(v2026, "t-4", "I", 3, "Tema nuevo IA", 3));
+
+		TrackSyllabusDiffOut diff = TrackTopicService.computeDiff(1, "2025.1", "2026.1", prev, curr);
+		assertThat(diff.hasChanges()).isTrue();
+		assertThat(diff.added()).extracting(i -> i.uid()).containsExactly("t-4");
+		assertThat(diff.removed()).extracting(i -> i.uid()).containsExactly("t-3");
+		assertThat(diff.modified()).hasSize(1);
+		assertThat(diff.modified().getFirst().previousTitle()).isEqualTo("Organización antigua");
+		assertThat(diff.modified().getFirst().title()).isEqualTo("Organización actualizada");
 	}
 }
