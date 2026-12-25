@@ -1,5 +1,6 @@
 import { useAdmin, type AdminSection } from "../application/useAdmin";
 import { FAMILIA_LABEL, NIVEL_LABEL } from "../domain/catalogFilter";
+import { STAGE_LABELS, stageBadgeClass } from "../../../shared/convocatoriaMeta";
 
 export function AdminPanel({
   token,
@@ -450,6 +451,7 @@ export function AdminPanel({
                   <tr>
                     <th>Alumno</th>
                     <th>Convocatoria</th>
+                    <th>Estado administrativo</th>
                     <th>Intentos</th>
                     <th>Acierto</th>
                   </tr>
@@ -458,7 +460,21 @@ export function AdminPanel({
                   {g.members.map((m) => (
                     <tr key={m.user_id}>
                       <td className="mono">{m.email}</td>
-                      <td className="mono">{m.convocatoria_id ?? "—"}</td>
+                      <td>
+                        <div className="mono">{m.convocatoria_id ?? "—"}</div>
+                        {m.convocatoria_title && (
+                          <div className="muted">{m.convocatoria_title}</div>
+                        )}
+                      </td>
+                      <td>
+                        {m.convocatoria_stage ? (
+                          <span className={`badge ${stageBadgeClass(m.convocatoria_stage)}`}>
+                            {STAGE_LABELS[m.convocatoria_stage]}
+                          </span>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
                       <td>{m.attempts_total}</td>
                       <td>{(m.accuracy * 100).toFixed(1)}%</td>
                     </tr>

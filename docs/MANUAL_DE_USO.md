@@ -42,6 +42,10 @@ En **Itinerarios** se pueden crear itinerarios manualmente o revisar los añadid
 
 ![Gestión y publicación de itinerarios](images/manual/03-admin-itinerarios.png)
 
+### 2.2b. Publicar convocatorias oficiales e hitos del calendario
+
+En **Convocatorias** el administrador da de alta convocatorias vinculadas a un itinerario (código único, año, turno, plazas, fase oficial y enlaces al BOE y la sede electrónica) y gestiona su calendario de hitos marcando los plazos críticos (cierre de instancias, subsanación, fecha de examen…).
+
 ### 2.3. Activar itinerarios a formadores
 
 En **Formadores** el administrador concede o revoca permisos (*entitlements*) seleccionando el correo del formador y el itinerario publicado que podrá impartir.
@@ -100,9 +104,9 @@ En **Preguntas y revisión** el formador puede dar de alta nuevas preguntas borr
 
 ![Banco y revisión de preguntas del formador](images/manual/11-formador-preguntas-revision.png)
 
-### 3.4. Consultar rendimiento y artículos débiles
+### 3.4. Consultar rendimiento, estado administrativo y artículos débiles
 
-En **Resumen de grupos** el formador ve el número de intentos y el porcentaje de acierto de cada alumno, puede filtrar por la convocatoria declarada por los opositores y detecta los artículos con mayor número de fallos en el grupo.
+En **Resumen de grupos** el formador ve el número de intentos, el porcentaje de acierto, la convocatoria principal declarada y el **estado administrativo** de cada alumno (por ejemplo *Instancia presentada*, *En subsanación* o *Admitido definitivo*), sin acceso nunca a sus notas ni a su checklist personales. También puede filtrar por convocatoria y detectar los artículos con mayor número de fallos en el grupo.
 
 ![Resumen de rendimiento de grupos del formador](images/manual/12-formador-resumen.png)
 
@@ -126,9 +130,14 @@ En **Mi temario** el opositor elige su grupo y consulta únicamente los temas cu
 
 ![Temario visible para el opositor](images/manual/14-opositor-temario.png)
 
-### 4.3. Declarar convocatoria y revisar historial
+### 4.3. Gestionar mis convocatorias, plazos críticos y checklist
 
-En **Mi convocatoria** el opositor indica su convocatoria objetivo (por ejemplo `AGE-ADVO-2026`), que queda registrada en sus intentos y en el historial de cambios para el seguimiento del formador.
+En **Mis convocatorias** el opositor puede seguir varias convocatorias oficiales en paralelo y marcar una como **Principal** (que se sincroniza automáticamente con sus intentos e historial). Para cada convocatoria dispone de:
+
+- **Línea de tiempo oficial** de fases y **cuenta atrás del próximo plazo crítico** con enlaces directos al BOE y la sede electrónica.
+- **Estado administrativo personal** (visible para su formador en el resumen de grupos).
+- **Justificante / número de registro, checklist interactivo y notas personales**, estrictamente privados.
+- Bloque desplegable inferior con el identificador manual clásico y el historial de cambios.
 
 ![Declaración e historial de convocatoria del opositor](images/manual/15-opositor-convocatoria.png)
 
