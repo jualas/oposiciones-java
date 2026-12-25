@@ -725,6 +725,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/convocatorias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Convocatorias */
+        get: operations["list_convocatorias_api_convocatorias_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/convocatorias/{convocatoria_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Convocatoria */
+        get: operations["get_convocatoria_api_convocatorias__convocatoria_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/convocatorias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Convocatoria */
+        post: operations["create_convocatoria_api_admin_convocatorias_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/convocatorias/{convocatoria_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Convocatoria */
+        delete: operations["delete_convocatoria_api_admin_convocatorias__convocatoria_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Convocatoria */
+        patch: operations["update_convocatoria_api_admin_convocatorias__convocatoria_id__patch"];
+        trace?: never;
+    };
+    "/api/admin/convocatorias/{convocatoria_id}/milestones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Convocatoria Milestone */
+        post: operations["add_milestone_api_admin_convocatorias__convocatoria_id__milestones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/convocatorias/{convocatoria_id}/milestones/{milestone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Convocatoria Milestone */
+        delete: operations["delete_milestone_api_admin_convocatorias__convocatoria_id__milestones__milestone_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Convocatoria Milestone */
+        patch: operations["update_milestone_api_admin_convocatorias__convocatoria_id__milestones__milestone_id__patch"];
+        trace?: never;
+    };
+    "/api/me/convocatorias": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Convocatorias */
+        get: operations["list_my_convocatorias_api_me_convocatorias_get"];
+        put?: never;
+        /** Track Convocatoria */
+        post: operations["track_convocatoria_api_me_convocatorias_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/convocatorias/{tracking_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Untrack Convocatoria */
+        delete: operations["untrack_convocatoria_api_me_convocatorias__tracking_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update My Convocatoria */
+        patch: operations["update_my_convocatoria_api_me_convocatorias__tracking_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1131,6 +1271,10 @@ export interface components {
             accuracy: number;
             /** Convocatoria Id */
             convocatoria_id?: string | null;
+            /** Convocatoria Stage */
+            convocatoria_stage?: components["schemas"]["OpositorConvocatoriaStage"] | null;
+            /** Convocatoria Title */
+            convocatoria_title?: string | null;
         };
         /** TrainerTrackEntitlementAdminOut */
         TrainerTrackEntitlementAdminOut: {
@@ -1456,6 +1600,231 @@ export interface components {
             updated: number;
             /** Kept */
             kept: number;
+        };
+        /**
+         * ConvocatoriaTurn
+         * @enum {string}
+         */
+        ConvocatoriaTurn: "libre" | "promocion_interna" | "estabilizacion" | "discapacidad" | "otro";
+        /**
+         * ConvocatoriaPhase
+         * @enum {string}
+         */
+        ConvocatoriaPhase: "anunciada" | "instancias_abiertas" | "instancias_cerradas" | "admitidos_provisionales" | "subsanacion" | "admitidos_definitivos" | "examen_convocado" | "resultados_provisionales" | "resultados_definitivos" | "finalizada";
+        /**
+         * MilestoneKind
+         * @enum {string}
+         */
+        MilestoneKind: "publicacion_boe" | "inicio_instancias" | "fin_instancias" | "admitidos_provisionales" | "fin_subsanacion" | "admitidos_definitivos" | "fecha_examen" | "plantilla_provisional" | "resultados_provisionales" | "resultados_definitivos" | "otro";
+        /**
+         * OpositorConvocatoriaStage
+         * @enum {string}
+         */
+        OpositorConvocatoriaStage: "preparando" | "instancia_presentada" | "admitido_provisional" | "subsanando" | "admitido_definitivo" | "excluido" | "presentado" | "aprobado" | "en_bolsa" | "descartada";
+        /** ConvocatoriaMilestoneOut */
+        ConvocatoriaMilestoneOut: {
+            /** Id */
+            id: number;
+            /** Convocatoria Id */
+            convocatoria_id: number;
+            kind: components["schemas"]["MilestoneKind"];
+            /** Title */
+            title: string;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Is Critical */
+            is_critical: boolean;
+            /** Official Url */
+            official_url?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Sort Order */
+            sort_order: number;
+        };
+        /** ConvocatoriaMilestoneCreate */
+        ConvocatoriaMilestoneCreate: {
+            kind: components["schemas"]["MilestoneKind"];
+            /** Title */
+            title: string;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /**
+             * Is Critical
+             * @default false
+             */
+            is_critical: boolean;
+            /** Official Url */
+            official_url?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+        };
+        /** ConvocatoriaMilestoneUpdate */
+        ConvocatoriaMilestoneUpdate: {
+            kind?: components["schemas"]["MilestoneKind"] | null;
+            /** Title */
+            title?: string | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            is_critical?: boolean | null;
+            /** Official Url */
+            official_url?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Sort Order */
+            sort_order?: number | null;
+        };
+        /** ConvocatoriaOut */
+        ConvocatoriaOut: {
+            /** Id */
+            id: number;
+            /** Track Id */
+            track_id: number;
+            /** Track Slug */
+            track_slug: string;
+            /** Track Title */
+            track_title: string;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Year */
+            year: number;
+            turn: components["schemas"]["ConvocatoriaTurn"];
+            /** Seats */
+            seats?: number | null;
+            /** Boe Id */
+            boe_id?: string | null;
+            /** Boe Url */
+            boe_url?: string | null;
+            /** Portal Url */
+            portal_url?: string | null;
+            phase: components["schemas"]["ConvocatoriaPhase"];
+            /** Is Published */
+            is_published: boolean;
+            /** Milestones */
+            milestones: components["schemas"]["ConvocatoriaMilestoneOut"][];
+            /** Next Critical Milestone */
+            next_critical_milestone?: components["schemas"]["ConvocatoriaMilestoneOut"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ConvocatoriaCreate */
+        ConvocatoriaCreate: {
+            /** Track Id */
+            track_id: number;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Year */
+            year: number;
+            turn?: components["schemas"]["ConvocatoriaTurn"];
+            /** Seats */
+            seats?: number | null;
+            /** Boe Id */
+            boe_id?: string | null;
+            /** Boe Url */
+            boe_url?: string | null;
+            /** Portal Url */
+            portal_url?: string | null;
+            phase?: components["schemas"]["ConvocatoriaPhase"];
+            /**
+             * Is Published
+             * @default true
+             */
+            is_published: boolean;
+        };
+        /** ConvocatoriaUpdate */
+        ConvocatoriaUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Year */
+            year?: number | null;
+            turn?: components["schemas"]["ConvocatoriaTurn"] | null;
+            /** Seats */
+            seats?: number | null;
+            /** Boe Id */
+            boe_id?: string | null;
+            /** Boe Url */
+            boe_url?: string | null;
+            /** Portal Url */
+            portal_url?: string | null;
+            phase?: components["schemas"]["ConvocatoriaPhase"] | null;
+            is_published?: boolean | null;
+        };
+        /** UserConvocatoriaOut */
+        UserConvocatoriaOut: {
+            /** Id */
+            id: number;
+            /** Convocatoria Id */
+            convocatoria_id: number;
+            /** Is Primary */
+            is_primary: boolean;
+            stage: components["schemas"]["OpositorConvocatoriaStage"];
+            /** Registration Ref */
+            registration_ref?: string | null;
+            /** Checklist */
+            checklist: {
+                [key: string]: boolean;
+            };
+            /** Personal Notes */
+            personal_notes?: string | null;
+            convocatoria: components["schemas"]["ConvocatoriaOut"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** UserConvocatoriaCreate */
+        UserConvocatoriaCreate: {
+            /** Convocatoria Id */
+            convocatoria_id: number;
+            is_primary?: boolean | null;
+            stage?: components["schemas"]["OpositorConvocatoriaStage"] | null;
+            /** Registration Ref */
+            registration_ref?: string | null;
+            checklist?: {
+                [key: string]: boolean;
+            } | null;
+            /** Personal Notes */
+            personal_notes?: string | null;
+        };
+        /** UserConvocatoriaUpdate */
+        UserConvocatoriaUpdate: {
+            is_primary?: boolean | null;
+            stage?: components["schemas"]["OpositorConvocatoriaStage"] | null;
+            /** Registration Ref */
+            registration_ref?: string | null;
+            checklist?: {
+                [key: string]: boolean;
+            } | null;
+            /** Personal Notes */
+            personal_notes?: string | null;
         };
     };
     responses: never;
@@ -2975,6 +3344,285 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_convocatorias_api_convocatorias_get: {
+        parameters: {
+            query?: {
+                track_id?: number | null;
+                include_unpublished?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvocatoriaOut"][];
+                };
+            };
+        };
+    };
+    get_convocatoria_api_convocatorias__convocatoria_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                convocatoria_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvocatoriaOut"];
+                };
+            };
+        };
+    };
+    create_convocatoria_api_admin_convocatorias_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvocatoriaCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvocatoriaOut"];
+                };
+            };
+        };
+    };
+    delete_convocatoria_api_admin_convocatorias__convocatoria_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                convocatoria_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_convocatoria_api_admin_convocatorias__convocatoria_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                convocatoria_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvocatoriaUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvocatoriaOut"];
+                };
+            };
+        };
+    };
+    add_milestone_api_admin_convocatorias__convocatoria_id__milestones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                convocatoria_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvocatoriaMilestoneCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvocatoriaMilestoneOut"];
+                };
+            };
+        };
+    };
+    delete_milestone_api_admin_convocatorias__convocatoria_id__milestones__milestone_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                convocatoria_id: number;
+                milestone_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_milestone_api_admin_convocatorias__convocatoria_id__milestones__milestone_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                convocatoria_id: number;
+                milestone_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConvocatoriaMilestoneUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConvocatoriaMilestoneOut"];
+                };
+            };
+        };
+    };
+    list_my_convocatorias_api_me_convocatorias_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserConvocatoriaOut"][];
+                };
+            };
+        };
+    };
+    track_convocatoria_api_me_convocatorias_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserConvocatoriaCreate"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserConvocatoriaOut"];
+                };
+            };
+        };
+    };
+    untrack_convocatoria_api_me_convocatorias__tracking_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tracking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_my_convocatoria_api_me_convocatorias__tracking_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tracking_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserConvocatoriaUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserConvocatoriaOut"];
                 };
             };
         };

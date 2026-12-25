@@ -270,6 +270,59 @@ class OpenApiContractTests {
 		check(contract, covered, "DELETE", "/api/auth/api-tokens/{token_id}",
 			authed(delete("/api/auth/api-tokens/" + tokenId), admin));
 
+		String convCode = "conv-contrato-" + UUID.randomUUID();
+		MvcResult createdConv = check(contract, covered, "POST", "/api/admin/convocatorias",
+			authed(post("/api/admin/convocatorias"), admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"track_id":%d,"code":"%s","title":"Convocatoria contrato 2026","year":2026,"turn":"libre","seats":50,"boe_url":"https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-1","phase":"instancias_abiertas","is_published":true}
+					""".formatted(trackId, convCode)));
+		Integer convId = JsonPath.read(createdConv.getResponse().getContentAsString(), "$.id");
+		check(contract, covered, "PATCH", "/api/admin/convocatorias/{convocatoria_id}",
+			authed(patch("/api/admin/convocatorias/" + convId), admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"phase":"admitidos_provisionales","seats":60}
+					"""));
+		MvcResult createdMilestone = check(contract, covered, "POST", "/api/admin/convocatorias/{convocatoria_id}/milestones",
+			authed(post("/api/admin/convocatorias/" + convId + "/milestones"), admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"kind":"fin_instancias","title":"Fin plazo instancias","starts_at":"2026-06-01","ends_at":"2026-06-20","is_critical":true,"sort_order":1}
+					"""));
+		Integer milestoneId = JsonPath.read(createdMilestone.getResponse().getContentAsString(), "$.id");
+		check(contract, covered, "PATCH", "/api/admin/convocatorias/{convocatoria_id}/milestones/{milestone_id}",
+			authed(patch("/api/admin/convocatorias/" + convId + "/milestones/" + milestoneId), admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"title":"Fin plazo instancias (ampliado)","ends_at":"2026-06-25"}
+					"""));
+		check(contract, covered, "GET", "/api/convocatorias", authed(get("/api/convocatorias"), opositor));
+		check(contract, covered, "GET", "/api/convocatorias/{convocatoria_id}",
+			authed(get("/api/convocatorias/" + convId), opositor));
+
+		MvcResult tracked = check(contract, covered, "POST", "/api/me/convocatorias",
+			authed(post("/api/me/convocatorias"), fresh)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"convocatoria_id":%d,"stage":"instancia_presentada","registration_ref":"REG-2026-001","checklist":{"tasas_pagadas":true},"personal_notes":"Nota privada"}
+					""".formatted(convId)));
+		Integer trackingId = JsonPath.read(tracked.getResponse().getContentAsString(), "$.id");
+		check(contract, covered, "GET", "/api/me/convocatorias", authed(get("/api/me/convocatorias"), fresh));
+		check(contract, covered, "PATCH", "/api/me/convocatorias/{tracking_id}",
+			authed(patch("/api/me/convocatorias/" + trackingId), fresh)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"stage":"admitido_provisional","checklist":{"tasas_pagadas":true,"lista_revisada":true}}
+					"""));
+		check(contract, covered, "DELETE", "/api/me/convocatorias/{tracking_id}",
+			authed(delete("/api/me/convocatorias/" + trackingId), fresh));
+
+		check(contract, covered, "DELETE", "/api/admin/convocatorias/{convocatoria_id}/milestones/{milestone_id}",
+			authed(delete("/api/admin/convocatorias/" + convId + "/milestones/" + milestoneId), admin));
+		check(contract, covered, "DELETE", "/api/admin/convocatorias/{convocatoria_id}",
+			authed(delete("/api/admin/convocatorias/" + convId), admin));
+
 		assertEquals(contract.implementedOperations(), covered, "Faltan operaciones del contrato");
 		// El alta nueva queda cubierta por register; el id solo documenta que la respuesta trae usuario.
 		assertEquals(email, JsonPath.read(registered.getResponse().getContentAsString(), "$.email"));

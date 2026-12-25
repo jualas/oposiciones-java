@@ -6,6 +6,7 @@ import es.jualas.oposicionesjava.dto.TrainerStatsGroup;
 import es.jualas.oposicionesjava.repository.AttemptRepository;
 import es.jualas.oposicionesjava.repository.GroupRepository;
 import es.jualas.oposicionesjava.repository.MembershipRepository;
+import es.jualas.oposicionesjava.repository.UserConvocatoriaRepository;
 import es.jualas.oposicionesjava.repository.UserRepository;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,16 +20,19 @@ public class DashboardService {
 	private final GroupRepository groups;
 	private final MembershipRepository memberships;
 	private final AttemptRepository attempts;
+	private final UserConvocatoriaRepository userConvocatorias;
 
 	public DashboardService(
 			UserRepository users,
 			GroupRepository groups,
 			MembershipRepository memberships,
-			AttemptRepository attempts) {
+			AttemptRepository attempts,
+			UserConvocatoriaRepository userConvocatorias) {
 		this.users = users;
 		this.groups = groups;
 		this.memberships = memberships;
 		this.attempts = attempts;
+		this.userConvocatorias = userConvocatorias;
 	}
 
 	@Transactional(readOnly = true)
@@ -36,7 +40,7 @@ public class DashboardService {
 		User trainer = TrainerAccess.requireFormador(users, userId);
 		List<TrainerStatsGroup> result = new ArrayList<>();
 		for (Group group : groups.findOwnedBy(trainer.getId())) {
-			result.add(GroupAggregates.trainerGroup(group, memberships, attempts));
+			result.add(GroupAggregates.trainerGroup(group, memberships, attempts, userConvocatorias));
 		}
 		return result;
 	}
