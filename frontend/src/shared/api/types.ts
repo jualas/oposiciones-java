@@ -1,4 +1,4 @@
-import type { components } from "./schema";
+import type { components } from "./schema.js";
 
 export type User = components["schemas"]["UserOut"];
 export type UserRole = components["schemas"]["UserRole"];
@@ -27,3 +27,18 @@ export type ApiTokenOut = components["schemas"]["ApiTokenOut"];
 export type ApiTokenCreatedOut = components["schemas"]["ApiTokenCreatedOut"];
 export type McpConnectionConfig = components["schemas"]["McpConnectionConfigOut"];
 export type MembershipOut = components["schemas"]["MembershipOut"];
+export type ConvocatoriaTurn = components["schemas"]["ConvocatoriaTurn"];
+export type ConvocatoriaPhase = components["schemas"]["ConvocatoriaPhase"];
+export type MilestoneKind = components["schemas"]["MilestoneKind"];
+export type OpositorConvocatoriaStage = components["schemas"]["OpositorConvocatoriaStage"];
+export type ConvocatoriaMilestoneOut = components["schemas"]["ConvocatoriaMilestoneOut"];
+export type ConvocatoriaMilestoneCreate = components["schemas"]["ConvocatoriaMilestoneCreate"];
+export type ConvocatoriaMilestoneUpdate = components["schemas"]["ConvocatoriaMilestoneUpdate"];
+export type ConvocatoriaOut = components["schemas"]["ConvocatoriaOut"];
+export type ConvocatoriaCreate = components["schemas"]["ConvocatoriaCreate"];
+export type ConvocatoriaUpdate = components["schemas"]["ConvocatoriaUpdate"];
+export type UserConvocatoriaOut = components["schemas"]["UserConvocatoriaOut"];
+export type UserConvocatoriaCreate = components["schemas"]["UserConvocatoriaCreate"];
+export type UserConvocatoriaUpdate = components["schemas"]["UserConvocatoriaUpdate"];
+export type TrackSyllabusDiffItemOut = components["schemas"]["TrackSyllabusDiffItemOut"];
+export type TrackSyllabusDiffOut = components["schemas"]["TrackSyllabusDiffOut"];

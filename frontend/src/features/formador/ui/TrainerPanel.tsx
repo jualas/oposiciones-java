@@ -1,6 +1,7 @@
 import { TRAINER_FILTER_ALL, TRAINER_FILTER_NONE } from "../domain/convocatoriaFilter";
 import { useTrainer, type TrainerSection } from "../application/useTrainer";
 import { TopicBody } from "../../../shared/ui/TopicBody";
+import { STAGE_LABELS, stageBadgeClass } from "../../../shared/convocatoriaMeta";
 
 export function TrainerPanel({
   token,
@@ -81,6 +82,7 @@ export function TrainerPanel({
                     <tr>
                       <th>Alumno</th>
                       <th>Convocatoria</th>
+                      <th>Estado administrativo</th>
                       <th>Intentos</th>
                       <th>Acierto</th>
                     </tr>
@@ -89,7 +91,21 @@ export function TrainerPanel({
                     {g.members.map((m) => (
                       <tr key={m.user_id}>
                         <td className="mono">{m.email}</td>
-                        <td className="mono">{m.convocatoria_id ?? "Sin declarar"}</td>
+                        <td>
+                          <div className="mono">{m.convocatoria_id ?? "Sin declarar"}</div>
+                          {m.convocatoria_title && (
+                            <div className="muted">{m.convocatoria_title}</div>
+                          )}
+                        </td>
+                        <td>
+                          {m.convocatoria_stage ? (
+                            <span className={`badge ${stageBadgeClass(m.convocatoria_stage)}`}>
+                              {STAGE_LABELS[m.convocatoria_stage]}
+                            </span>
+                          ) : (
+                            <span className="muted">—</span>
+                          )}
+                        </td>
                         <td>{m.attempts_total}</td>
                         <td>{(m.accuracy * 100).toFixed(1)}%</td>
                       </tr>

@@ -66,4 +66,20 @@ public class TrackSyllabusItem {
 	public String getUid() {
 		return uid;
 	}
+
+	public String getBlock() {
+		return block;
+	}
+
+	public Integer getNumber() {
+		return number;
+	}
+
+	public String getTitle() {
+		return title;
+	}
+
+	public int getSortOrder() {
+		return sortOrder;
+	}
 }

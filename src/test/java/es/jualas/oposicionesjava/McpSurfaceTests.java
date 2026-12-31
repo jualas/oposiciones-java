@@ -84,8 +84,41 @@ class McpSurfaceTests {
 					"""))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.result.tools[*].name", org.hamcrest.Matchers.hasItem("temario_abierto")))
+			.andExpect(jsonPath("$.result.tools[*].name", org.hamcrest.Matchers.hasItem("mis_convocatorias")))
+			.andExpect(jsonPath("$.result.tools[*].name", org.hamcrest.Matchers.hasItem("convocatorias_disponibles")))
 			.andExpect(jsonPath("$.result.tools[*].name", not(org.hamcrest.Matchers.hasItem("preguntas_pendientes"))))
+			.andExpect(jsonPath("$.result.tools[*].name", not(org.hamcrest.Matchers.hasItem("crear_convocatoria_borrador"))))
 			.andExpect(content().string(not(containsString("correct_index"))));
+
+		mvc.perform(post("/mcp/opositor")
+				.header("Authorization", "Bearer " + opositorToken)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"jsonrpc":"2.0","id":21,"method":"tools/call","params":{"name":"mis_convocatorias","arguments":{}}}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.result.isError").value(false));
+
+		String adminJwt = login("admin@example.com", "DemoAdmin2024!");
+		String adminToken = createToken(adminJwt, "Asistente admin");
+		mvc.perform(post("/mcp/admin")
+				.header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"jsonrpc":"2.0","id":22,"method":"tools/list"}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.result.tools[*].name", org.hamcrest.Matchers.hasItem("convocatorias")))
+			.andExpect(jsonPath("$.result.tools[*].name", org.hamcrest.Matchers.hasItem("crear_convocatoria_borrador")));
+
+		mvc.perform(post("/mcp/admin")
+				.header("Authorization", "Bearer " + adminToken)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"jsonrpc":"2.0","id":23,"method":"tools/call","params":{"name":"convocatorias","arguments":{"include_unpublished":true}}}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.result.isError").value(false));
 
 		MvcResult practice = mvc.perform(post("/mcp/opositor")
 				.header("Authorization", "Bearer " + opositorToken)
