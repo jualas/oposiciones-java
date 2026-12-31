@@ -10,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface UserConvocatoriaRepository extends JpaRepository<UserConvocatoria, Integer> {
 
+	boolean existsByConvocatoriaId(Integer convocatoriaId);
+
 	boolean existsByUserIdAndConvocatoriaId(Integer userId, Integer convocatoriaId);
 
 	@Query("""

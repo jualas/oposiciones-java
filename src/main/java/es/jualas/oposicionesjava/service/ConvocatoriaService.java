@@ -13,6 +13,7 @@ import es.jualas.oposicionesjava.dto.ConvocatoriaUpdate;
 import es.jualas.oposicionesjava.repository.ConvocatoriaMilestoneRepository;
 import es.jualas.oposicionesjava.repository.ConvocatoriaRepository;
 import es.jualas.oposicionesjava.repository.ExamTrackRepository;
+import es.jualas.oposicionesjava.repository.UserConvocatoriaRepository;
 import es.jualas.oposicionesjava.repository.UserRepository;
 import java.net.URI;
 import java.time.LocalDate;
@@ -32,16 +33,19 @@ public class ConvocatoriaService {
 	private final ExamTrackRepository tracks;
 	private final ConvocatoriaRepository convocatorias;
 	private final ConvocatoriaMilestoneRepository milestones;
+	private final UserConvocatoriaRepository followers;
 
 	public ConvocatoriaService(
 			UserRepository users,
 			ExamTrackRepository tracks,
 			ConvocatoriaRepository convocatorias,
-			ConvocatoriaMilestoneRepository milestones) {
+			ConvocatoriaMilestoneRepository milestones,
+			UserConvocatoriaRepository followers) {
 		this.users = users;
 		this.tracks = tracks;
 		this.convocatorias = convocatorias;
 		this.milestones = milestones;
+		this.followers = followers;
 	}
 
 	@Transactional(readOnly = true)
@@ -145,8 +149,11 @@ public class ConvocatoriaService {
 	@Transactional
 	public void delete(Integer adminId, Integer convocatoriaId) {
 		AdminAccess.requireAdmin(users, adminId);
-		Convocatoria c = convocatorias.findById(convocatoriaId)
+		Convocatoria c = convocatorias.findByIdForUpdate(convocatoriaId)
 			.orElseThrow(ConvocatoriaNotFoundException::new);
+		if (followers.existsByConvocatoriaId(c.getId()) || users.existsByConvocatoriaId(c.getCode())) {
+			throw new ConvocatoriaInUseException();
+		}
 		convocatorias.delete(c);
 	}
 

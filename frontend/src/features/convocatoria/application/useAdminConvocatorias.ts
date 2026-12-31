@@ -199,6 +199,20 @@ export function useAdminConvocatorias(
     }
   };
 
+  const unpublishSelected = async () => {
+    if (!selected) return;
+    setErr(null);
+    setBusy(true);
+    try {
+      const updated = await updateAdminConvocatoria(token, selected.id, { is_published: false });
+      setConvocatorias((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+    } catch (e) {
+      setErr(catchToMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const addMilestone = async () => {
     if (!selected) return;
     if (!msTitle.trim()) {
@@ -310,6 +324,7 @@ export function useAdminConvocatorias(
     createConvocatoria,
     saveSelected,
     removeSelected,
+    unpublishSelected,
     addMilestone,
     removeMilestone,
   };

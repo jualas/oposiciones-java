@@ -9,6 +9,7 @@ import es.jualas.oposicionesjava.service.CatalogUnavailableException;
 import es.jualas.oposicionesjava.service.ContentPackageConflictException;
 import es.jualas.oposicionesjava.service.ContentPackageNotFoundException;
 import es.jualas.oposicionesjava.service.ConvocatoriaCodeAlreadyExistsException;
+import es.jualas.oposicionesjava.service.ConvocatoriaInUseException;
 import es.jualas.oposicionesjava.service.ConvocatoriaMilestoneNotFoundException;
 import es.jualas.oposicionesjava.service.ConvocatoriaNotFoundException;
 import es.jualas.oposicionesjava.service.ConvocatoriaNotOpositorException;
@@ -168,6 +169,7 @@ public class ApiExceptionHandler {
 		ContentPackageConflictException.class,
 		ApiTokenLimitExceededException.class,
 		ConvocatoriaCodeAlreadyExistsException.class,
+		ConvocatoriaInUseException.class,
 		UserConvocatoriaAlreadyExistsException.class
 	})
 	ProblemDetail conflict(RuntimeException ex) {

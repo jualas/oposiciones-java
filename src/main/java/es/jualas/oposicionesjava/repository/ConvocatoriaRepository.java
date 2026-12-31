@@ -11,6 +11,10 @@ public interface ConvocatoriaRepository extends JpaRepository<Convocatoria, Inte
 
 	boolean existsByCode(String code);
 
+	/** Bloquea la fila: nadie puede empezar a seguirla mientras se decide si se borra. */
+	@Query(value = "SELECT * FROM convocatorias WHERE id = :id FOR UPDATE", nativeQuery = true)
+	Optional<Convocatoria> findByIdForUpdate(@Param("id") Integer id);
+
 	@Query("""
 		SELECT c FROM Convocatoria c
 		JOIN FETCH c.track t

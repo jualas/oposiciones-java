@@ -230,6 +230,55 @@ class ConvocatoriaApiTests {
 			.andExpect(jsonPath("$[0].is_primary").value(true));
 	}
 
+	@Test
+	void followedConvocatoriaCannotBeDeletedButCanBeUnpublished() throws Exception {
+		String admin = login("admin@example.com", "DemoAdmin2024!");
+		String email = "conv-del-" + UUID.randomUUID() + "@example.com";
+		registerOpositor(email);
+		String opositor = login(email, "DemoOpositor2024!");
+		Integer trackId = jdbc.queryForObject(
+			"SELECT id FROM exam_tracks WHERE slug = 'constitucion-tronco-comun'", Integer.class);
+		String code = "conv-del-" + UUID.randomUUID();
+		Integer id = createConvocatoria(admin, trackId, code, "Convocatoria seguida", true);
+
+		MvcResult tracked = mvc.perform(post("/api/me/convocatorias")
+				.header("Authorization", "Bearer " + opositor)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"convocatoria_id":%d,"personal_notes":"Mis notas"}
+					""".formatted(id)))
+			.andExpect(status().isCreated())
+			.andReturn();
+		Integer trackingId = JsonPath.read(tracked.getResponse().getContentAsString(), "$.id");
+
+		mvc.perform(delete("/api/admin/convocatorias/" + id).header("Authorization", "Bearer " + admin))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Despublícala")));
+
+		mvc.perform(patch("/api/admin/convocatorias/" + id)
+				.header("Authorization", "Bearer " + admin)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+					{"is_published":false}
+					"""))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.is_published").value(false));
+		mvc.perform(get("/api/me/convocatorias").header("Authorization", "Bearer " + opositor))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$[0].personal_notes").value("Mis notas"));
+
+		// Declarada en el perfil sin seguimiento: tampoco se borra.
+		mvc.perform(delete("/api/me/convocatorias/" + trackingId).header("Authorization", "Bearer " + opositor))
+			.andExpect(status().isNoContent());
+		jdbc.update("UPDATE users SET convocatoria_id = ? WHERE email = ?", code, email);
+		mvc.perform(delete("/api/admin/convocatorias/" + id).header("Authorization", "Bearer " + admin))
+			.andExpect(status().isConflict());
+
+		jdbc.update("UPDATE users SET convocatoria_id = NULL WHERE email = ?", email);
+		mvc.perform(delete("/api/admin/convocatorias/" + id).header("Authorization", "Bearer " + admin))
+			.andExpect(status().isNoContent());
+	}
+
 	private Integer createConvocatoria(
 			String adminToken, Integer trackId, String code, String title, boolean published) throws Exception {
 		MvcResult res = mvc.perform(post("/api/admin/convocatorias")

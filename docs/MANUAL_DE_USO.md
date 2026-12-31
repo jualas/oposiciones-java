@@ -44,7 +44,7 @@ En **Itinerarios** se pueden crear itinerarios manualmente o revisar los añadid
 
 ### 2.2b. Publicar convocatorias oficiales e hitos del calendario
 
-En **Convocatorias** el administrador da de alta convocatorias vinculadas a un itinerario (código único, año, turno, plazas, fase oficial y enlaces al BOE y la sede electrónica) y gestiona su calendario de hitos marcando los plazos críticos (cierre de instancias, subsanación, fecha de examen…).
+En **Convocatorias** el administrador da de alta convocatorias vinculadas a un itinerario (código único, año, turno, plazas, fase oficial y enlaces al BOE y la sede electrónica) y gestiona su calendario de hitos marcando los plazos críticos (cierre de instancias, subsanación, fecha de examen…). Una convocatoria que sigue algún opositor no se puede eliminar: con **Despublicar** deja de ofrecerse y quienes ya la siguen conservan sus notas y su progreso.
 
 ### 2.3. Activar itinerarios a formadores
 

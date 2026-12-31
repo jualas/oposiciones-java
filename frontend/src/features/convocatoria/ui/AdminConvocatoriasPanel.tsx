@@ -253,14 +253,26 @@ export function AdminConvocatoriasPanel({
                   <h3>Editar: {selected.title}</h3>
                   <p className="muted mono">{selected.code}</p>
                 </div>
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  disabled={a.busy}
-                  onClick={() => void a.removeSelected()}
-                >
-                  Eliminar convocatoria
-                </button>
+                <div>
+                  {selected.is_published && (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      disabled={a.busy}
+                      onClick={() => void a.unpublishSelected()}
+                    >
+                      Despublicar
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    disabled={a.busy}
+                    onClick={() => void a.removeSelected()}
+                  >
+                    Eliminar convocatoria
+                  </button>
+                </div>
               </div>
 
               <div className="form-row stack-md">
