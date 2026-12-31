@@ -195,9 +195,6 @@ export default function App() {
               {(validNav === "resumen" || validNav === "grupos" || validNav === "temario") && (
                 <TrainerPanel token={token} section={validNav} setErr={setErr} />
               )}
-              {validNav === "convocatorias" && (
-                <AdminConvocatoriasPanel token={token} setErr={setErr} />
-              )}
               {validNav === "revision" && (
                 <QuestionReviewPanel token={token} canCreate={true} setErr={setErr} />
               )}

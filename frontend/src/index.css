@@ -287,6 +287,10 @@ body {
 }
 
 .error-banner {
+  /* Se ve aunque la acción se pulse con la página desplazada. */
+  position: sticky;
+  top: 76px;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;

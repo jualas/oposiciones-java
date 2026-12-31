@@ -253,7 +253,7 @@ export function AdminConvocatoriasPanel({
                   <h3>Editar: {selected.title}</h3>
                   <p className="muted mono">{selected.code}</p>
                 </div>
-                <div>
+                <div className="actions">
                   {selected.is_published && (
                     <button
                       type="button"

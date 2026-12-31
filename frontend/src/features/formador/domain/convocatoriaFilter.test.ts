@@ -140,7 +140,8 @@ test("recordatorios urgentes, calculadora de nota y exportación ICS", () => {
         sort_order: 1,
       },
     ],
-  });
+  }, new Date("2026-01-02T03:04:05.678Z"));
+  assert.match(ics, /DTSTAMP:20260102T030405Z/);
   assert.match(ics, /BEGIN:VCALENDAR/);
   assert.match(ics, /DTSTART;VALUE=DATE:20260920/);
   assert.match(ics, /DTEND;VALUE=DATE:20260921/);

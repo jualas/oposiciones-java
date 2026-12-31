@@ -252,7 +252,10 @@ export function calculateExamScore(input: ExamScoreInput): ExamScoreResult {
 
 export function buildConvocatoriaIcs(
   conv: Pick<ConvocatoriaOut, "code" | "title" | "milestones">,
+  now: Date = new Date(),
 ): string {
+  // Obligatorio en cada evento (RFC 5545): AAAAMMDDTHHMMSSZ.
+  const stamp = `${now.toISOString().slice(0, 19).replace(/[-:]/g, "")}Z`;
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -272,6 +275,7 @@ export function buildConvocatoriaIcs(
     lines.push(
       "BEGIN:VEVENT",
       `UID:conv-${conv.code}-ms-${ms.id}@oposiciones.local`,
+      `DTSTAMP:${stamp}`,
       `DTSTART;VALUE=DATE:${dtStart}`,
       `DTEND;VALUE=DATE:${dtEndExclusive}`,
       `SUMMARY:${summary}`,
