@@ -49,7 +49,7 @@ class TrainerApiTests {
 					""".formatted(name, trackId)))
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.name").value(name))
-			.andExpect(jsonPath("$.syllabus_label").value("Constitución — tronco común"))
+			.andExpect(jsonPath("$.syllabus_label").value("Temario sin definir"))
 			.andExpect(jsonPath("$.track_id").value(trackId))
 			.andExpect(jsonPath("$.owner_id").isNumber())
 			.andReturn();

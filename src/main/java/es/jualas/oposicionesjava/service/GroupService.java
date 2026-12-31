@@ -22,7 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class GroupService {
 
-	static final String DEFAULT_SYLLABUS_LABEL = "Constitución — tronco común";
+	static final String DEFAULT_SYLLABUS_LABEL = "Temario sin definir";
 
 	private final UserRepository users;
 	private final GroupRepository groups;
