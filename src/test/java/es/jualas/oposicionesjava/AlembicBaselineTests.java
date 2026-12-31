@@ -98,6 +98,8 @@ class AlembicBaselineTests {
 					.isEqualTo("1");
 				assertThat(scalar(statement, "SELECT count(*) FROM information_schema.tables WHERE table_name = 'refresh_tokens'"))
 					.isEqualTo("1");
+				assertThat(scalar(statement, "SELECT count(*) FROM information_schema.tables WHERE table_name IN ('convocatorias', 'convocatoria_milestones', 'user_convocatorias')"))
+					.isEqualTo("3");
 				assertThat(scalar(statement, """
 					SELECT count(*) FROM pg_enum e
 					JOIN pg_type t ON t.oid = e.enumtypid

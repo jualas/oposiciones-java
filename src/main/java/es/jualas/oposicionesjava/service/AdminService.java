@@ -21,6 +21,7 @@ import es.jualas.oposicionesjava.repository.GroupRepository;
 import es.jualas.oposicionesjava.repository.MembershipRepository;
 import es.jualas.oposicionesjava.repository.TrainerTrackEntitlementRepository;
 import es.jualas.oposicionesjava.repository.UserConvocatoriaEventRepository;
+import es.jualas.oposicionesjava.repository.UserConvocatoriaRepository;
 import es.jualas.oposicionesjava.repository.UserRepository;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +39,7 @@ public class AdminService {
 	private final MembershipRepository memberships;
 	private final AttemptRepository attempts;
 	private final UserConvocatoriaEventRepository convocatoriaEvents;
+	private final UserConvocatoriaRepository userConvocatorias;
 
 	public AdminService(
 			UserRepository users,
@@ -46,7 +48,8 @@ public class AdminService {
 			GroupRepository groups,
 			MembershipRepository memberships,
 			AttemptRepository attempts,
-			UserConvocatoriaEventRepository convocatoriaEvents) {
+			UserConvocatoriaEventRepository convocatoriaEvents,
+			UserConvocatoriaRepository userConvocatorias) {
 		this.users = users;
 		this.tracks = tracks;
 		this.entitlements = entitlements;
@@ -54,6 +57,7 @@ public class AdminService {
 		this.memberships = memberships;
 		this.attempts = attempts;
 		this.convocatoriaEvents = convocatoriaEvents;
+		this.userConvocatorias = userConvocatorias;
 	}
 
 	@Transactional
@@ -134,7 +138,7 @@ public class AdminService {
 		AdminAccess.requireAdmin(users, adminId);
 		List<AdminTrainerStatsGroup> result = new ArrayList<>();
 		for (Group group : groups.findAllOrderedForAdmin()) {
-			result.add(GroupAggregates.adminGroup(group, memberships, attempts));
+			result.add(GroupAggregates.adminGroup(group, memberships, attempts, userConvocatorias));
 		}
 		return result;
 	}

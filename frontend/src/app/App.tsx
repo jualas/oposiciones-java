@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { AdminPanel, type AdminSection } from "../features/administracion";
 import { AssistantConnectionPanel, LoginCard, Topbar, useSession } from "../features/auth";
-import { ConvocatoriaPanel } from "../features/convocatoria";
+import { AdminConvocatoriasPanel, ConvocatoriaPanel } from "../features/convocatoria";
 import { TrainerPanel, type TrainerSection } from "../features/formador";
 import { PracticePanel } from "../features/practica";
 import { QuestionReviewPanel } from "../features/revision";
 import { VisibleSyllabusPanel } from "../features/temario";
 import type { UserRole } from "../shared/api/types";
 
-type AdminNav = AdminSection | "revision" | "asistente";
+type AdminNav = AdminSection | "convocatorias" | "revision" | "asistente";
 type TrainerNav = TrainerSection | "revision" | "asistente";
 type OpositorNav = "practica" | "temario" | "convocatoria" | "asistente";
 type NavKey = AdminNav | TrainerNav | OpositorNav;
@@ -23,6 +23,7 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   administrador: [
     { key: "catalogo", label: "Catálogo de cuerpos", hint: "Cuerpos y acceso oficial" },
     { key: "itinerarios", label: "Itinerarios", hint: "Publicar y gestionar" },
+    { key: "convocatorias", label: "Convocatorias", hint: "Calendario e hitos BOE" },
     { key: "activaciones", label: "Formadores", hint: "Activaciones por itinerario" },
     { key: "estadisticas", label: "Estadísticas", hint: "Resumen global" },
     { key: "revision", label: "Revisión de preguntas", hint: "Cola pending_review" },
@@ -38,7 +39,7 @@ const NAV_BY_ROLE: Record<UserRole, NavItem[]> = {
   opositor: [
     { key: "practica", label: "Practicar test", hint: "Preguntas por itinerario" },
     { key: "temario", label: "Mi temario", hint: "Temas abiertos" },
-    { key: "convocatoria", label: "Mi convocatoria", hint: "Objetivo e historial" },
+    { key: "convocatoria", label: "Mis convocatorias", hint: "Fases, plazos y checklist" },
     { key: "asistente", label: "Conectar mi asistente", hint: "Tu tutor en el chat" },
   ],
 };
@@ -171,6 +172,9 @@ export default function App() {
                 validNav === "activaciones" ||
                 validNav === "estadisticas") && (
                 <AdminPanel token={token} section={validNav} setErr={setErr} />
+              )}
+              {validNav === "convocatorias" && (
+                <AdminConvocatoriasPanel token={token} setErr={setErr} />
               )}
               {validNav === "revision" && (
                 <QuestionReviewPanel token={token} canCreate={false} setErr={setErr} />

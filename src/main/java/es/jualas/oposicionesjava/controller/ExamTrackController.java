@@ -1,6 +1,7 @@
 package es.jualas.oposicionesjava.controller;
 
 import es.jualas.oposicionesjava.dto.ExamTrackOut;
+import es.jualas.oposicionesjava.dto.TrackSyllabusDiffOut;
 import es.jualas.oposicionesjava.dto.TrackTopicOut;
 import es.jualas.oposicionesjava.service.ExamTrackService;
 import es.jualas.oposicionesjava.service.TrackTopicService;
@@ -30,5 +31,12 @@ public class ExamTrackController {
 	@GetMapping("/api/exam-tracks/{track_id}/topics")
 	public List<TrackTopicOut> topics(@AuthenticationPrincipal Jwt jwt, @PathVariable("track_id") Integer trackId) {
 		return topics.list(AuthenticatedUsers.uid(jwt), AuthenticatedUsers.activeRole(jwt), trackId);
+	}
+
+	@GetMapping("/api/exam-tracks/{track_id}/syllabus-diff")
+	public TrackSyllabusDiffOut syllabusDiff(
+			@AuthenticationPrincipal Jwt jwt,
+			@PathVariable("track_id") Integer trackId) {
+		return topics.diffLatestVersions(AuthenticatedUsers.uid(jwt), AuthenticatedUsers.activeRole(jwt), trackId);
 	}
 }

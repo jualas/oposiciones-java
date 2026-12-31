@@ -1,3 +1,5 @@
+import type { OpositorConvocatoriaStage } from "../../../shared/api/types.js";
+
 export const TRAINER_FILTER_ALL = "__all__";
 export const TRAINER_FILTER_NONE = "__none__";
 
@@ -7,6 +9,8 @@ export type TrainerMember = {
   attempts_total: number;
   accuracy: number;
   convocatoria_id?: string | null;
+  convocatoria_stage?: OpositorConvocatoriaStage | null;
+  convocatoria_title?: string | null;
 };
 
 export type TrainerGroupView = {

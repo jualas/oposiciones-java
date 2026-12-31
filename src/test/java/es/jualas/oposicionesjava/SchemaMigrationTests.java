@@ -79,7 +79,10 @@ class SchemaMigrationTests {
 			"TrackSyllabus",
 			"TrackSyllabusItem",
 			"ApiToken",
-			"RefreshToken");
+			"RefreshToken",
+			"Convocatoria",
+			"ConvocatoriaMilestone",
+			"UserConvocatoria");
 
 		// El grupo de demostración la usa, así que sigue publicada.
 		assertThat(tracks.findBySlug("constitucion-tronco-comun")).isPresent().get().extracting(t -> t.isPublished()).isEqualTo(true);
