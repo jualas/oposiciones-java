@@ -44,6 +44,14 @@ class AlembicBaselineTests {
 					    convocatoria_set_at TIMESTAMP,
 					    created_at TIMESTAMP
 					);
+					CREATE TABLE groups (
+					    id SERIAL PRIMARY KEY,
+					    name VARCHAR(200) NOT NULL,
+					    track_id INTEGER REFERENCES exam_tracks (id)
+					);
+					INSERT INTO exam_tracks (slug, title, administration_level, is_published)
+					VALUES ('constitucion-tronco-comun', 'Constitución', 'estatal', true),
+					       ('oposicion-real', 'Oposición real', 'estatal', true);
 					CREATE TABLE questions (
 					    id SERIAL PRIMARY KEY,
 					    text TEXT NOT NULL,
@@ -77,7 +85,10 @@ class AlembicBaselineTests {
 					postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
 					Statement statement = connection.createStatement()) {
 				assertThat(scalar(statement, "SELECT version FROM flyway_schema_history WHERE success ORDER BY installed_rank DESC LIMIT 1"))
-					.isEqualTo("8");
+					.isEqualTo("9");
+				assertThat(scalar(statement, "SELECT string_agg(slug, ',') FROM exam_tracks WHERE is_published"))
+					.isEqualTo("oposicion-real");
+				assertThat(scalar(statement, "SELECT count(*) FROM exam_tracks")).isEqualTo("2");
 				assertThat(scalar(statement, "SELECT count(*) FROM users")).isEqualTo("1");
 				assertThat(scalar(statement, "SELECT count(*) FROM users WHERE email = 'formador@example.com'")).isEqualTo("0");
 				assertThat(scalar(statement, "SELECT count(*) FROM questions")).isEqualTo("1");
